@@ -110,11 +110,7 @@ class BluetoothCarLink(private val context: Context) : CarLink {
             }
 
             val sock: BluetoothSocket = try {
-                adapter.cancelDiscovery()
-                btDevice.createRfcommSocketToServiceRecord(SPP_UUID).also {
-                    socket = it
-                    it.connect()
-                }
+                openSocket(btDevice)
             } catch (e: SecurityException) {
                 closeInternal()
                 fail(device, "Permission Bluetooth refusée")
@@ -122,11 +118,16 @@ class BluetoothCarLink(private val context: Context) : CarLink {
             } catch (e: IOException) {
                 closeInternal()
                 if (!currentCoroutineContext().isActive) return@launch
-                fail(
-                    device,
-                    "Connexion impossible (${e.message ?: "erreur"}). " +
-                        "Vérifiez que le HC-05 est appairé, alimenté et à portée.",
-                )
+                val detail = e.message ?: "erreur"
+                val hint = if (detail.contains("refused", ignoreCase = true) ||
+                    detail.contains("read failed", ignoreCase = true)
+                ) {
+                    "Le module est peut-être déjà connecté à un autre appareil, en mode AT, " +
+                        "ou son alimentation est insuffisante."
+                } else {
+                    "Vérifiez que le HC-05/HC-06 est appairé, alimenté et à portée."
+                }
+                fail(device, "Connexion impossible ($detail). $hint")
                 return@launch
             }
 
@@ -178,6 +179,39 @@ class BluetoothCarLink(private val context: Context) : CarLink {
     override fun shutdown() {
         closeInternal()
         scope.cancel()
+    }
+
+    /**
+     * Opens the RFCOMM socket to the paired module.
+     *
+     * Tries the standard secure SPP socket first, then an insecure SPP socket (some
+     * HC-05/HC-06 clones refuse the secure variant). Discovery is never started by this
+     * app, so `cancelDiscovery()` is not called: it requires BLUETOOTH_SCAN on Android 12+,
+     * which this app intentionally does not request.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun openSocket(btDevice: android.bluetooth.BluetoothDevice): BluetoothSocket {
+        val secure = btDevice.createRfcommSocketToServiceRecord(SPP_UUID)
+        socket = secure
+        try {
+            _log.addLog(LogDirection.INFO, "Tentative SPP sécurisée…")
+            secure.connect()
+            return secure
+        } catch (e: IOException) {
+            closeSocket(secure)
+            if (socket === secure) socket = null
+            if (!currentCoroutineContext().isActive) throw e
+            _log.addLog(
+                LogDirection.INFO,
+                "Échec sécurisé (${e.message ?: "erreur"}), tentative non sécurisée…",
+            )
+        }
+
+        val insecure = btDevice.createInsecureRfcommSocketToServiceRecord(SPP_UUID)
+        socket = insecure
+        _log.addLog(LogDirection.INFO, "Tentative SPP non sécurisée…")
+        insecure.connect()
+        return insecure
     }
 
     private suspend fun readLoop(sock: BluetoothSocket) {
