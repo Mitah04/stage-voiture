@@ -6,9 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,15 +49,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -75,21 +67,22 @@ import com.toycar.controller.car.LogDirection
 import com.toycar.controller.car.LogEntry
 import com.toycar.controller.controller.ControllerUiState
 import java.time.Instant
+import java.util.Locale
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
  * Landscape gamepad controller:
- *  - LEFT thumb: joystick; holding a direction accelerates automatically;
- *  - RIGHT side: speedometer gauge (current speed %) + circular PHARE button.
+ *  - LEFT thumb: 8-way joystick (direction only; the motor power is set by the students'
+ *    mBlock program in the car, the app sends a heartbeat while a direction is held);
+ *  - RIGHT side: gauge of the estimated speed in m/s reported by the car + circular
+ *    PHARE button (drives the students' headlight blocks in the car).
  */
 @Composable
 fun ControllerScreen(
     ui: ControllerUiState,
     onPress: (DriveDirection) -> Unit,
     onRelease: () -> Unit,
-    onAccelerateStart: () -> Unit,
-    onAccelerateStop: () -> Unit,
     onLedToggle: () -> Unit,
     onConnectDemo: () -> Unit,
     onConnectDevice: (CarDevice) -> Unit,
@@ -220,7 +213,7 @@ fun ControllerScreen(
                         .background(colors.outlineVariant),
                 )
 
-                // ---------- RIGHT PANEL: gauge + ACCÉLÉRER + PHARE ----------
+                // ---------- RIGHT PANEL: estimated speed gauge + PHARE ----------
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
@@ -233,8 +226,8 @@ fun ControllerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        ThrottleGauge(
-                            percent = ui.speedPercent,
+                        SpeedGauge(
+                            speedMetersPerSecond = ui.estimatedSpeedMetersPerSecond,
                             active = ui.isConnected && ui.isMoving,
                             size = gaugeSize,
                         )
@@ -243,18 +236,12 @@ fun ControllerScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            AccelerateButton(
-                                held = ui.accelerating,
-                                enabled = ui.isConnected,
-                                onPress = onAccelerateStart,
-                                onRelease = onAccelerateStop,
-                            )
                             LedArcadeButton(
                                 on = ui.ledOn,
                                 onClick = onLedToggle,
                             )
-                            AppliedSpeedChip(
-                                applied = ui.appliedSpeedPercent,
+                            EstimatedSpeedChip(
+                                speedMetersPerSecond = ui.estimatedSpeedMetersPerSecond,
                                 connected = ui.isConnected,
                             )
                         }
@@ -358,11 +345,12 @@ private fun StatusPill(
 }
 
 @Composable
-private fun AppliedSpeedChip(
-    applied: Int?,
+private fun EstimatedSpeedChip(
+    speedMetersPerSecond: Double?,
     connected: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
+    val speedText = speedMetersPerSecond?.let { String.format(Locale.FRANCE, "%.2f", it) }
     Surface(
         shape = RoundedCornerShape(50),
         color = colors.surfaceContainer,
@@ -380,14 +368,14 @@ private fun AppliedSpeedChip(
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = stringResource(R.string.engine_label),
+                text = stringResource(R.string.speed_label),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (applied != null) {
-                    stringResource(R.string.applied_percent_format, applied.toString())
+                text = if (speedText != null) {
+                    stringResource(R.string.speed_mps_value, speedText)
                 } else {
                     stringResource(R.string.value_placeholder)
                 },
@@ -395,114 +383,6 @@ private fun AppliedSpeedChip(
                 fontWeight = FontWeight.Bold,
                 color = if (connected) colors.secondary else colors.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/** Glossy green ACCÉLÉRER button: hold to ramp the speed up, release to coast back. */
-@Composable
-private fun AccelerateButton(
-    held: Boolean,
-    enabled: Boolean,
-    onPress: () -> Unit,
-    onRelease: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = LocalHapticFeedback.current
-    val currentEnabled by rememberUpdatedState(enabled)
-    val currentOnPress by rememberUpdatedState(onPress)
-    val currentOnRelease by rememberUpdatedState(onRelease)
-    val description = stringResource(R.string.accelerate_cd)
-    val pressedLabel = stringResource(R.string.pressed_state)
-    val releasedLabel = stringResource(R.string.released_state)
-    val active = held && enabled
-    val pressOffset by animateDpAsState(
-        targetValue = if (active) 3.dp else 0.dp,
-        label = "accelPressOffset",
-    )
-    val green = Color(0xFF7BE495)
-    val shape = RoundedCornerShape(50)
-    val rim = 4.dp
-    val buttonWidth = 114.dp
-    val buttonHeight = 42.dp
-
-    Box(
-        modifier = modifier
-            .width(buttonWidth + 10.dp)
-            .height(buttonHeight + rim + 10.dp)
-            .alpha(if (enabled) 1f else 0.35f)
-            .semantics {
-                contentDescription = description
-                role = Role.Button
-                stateDescription = if (held) pressedLabel else releasedLabel
-            }
-            .pointerInput(enabled) {
-                if (!currentEnabled) return@pointerInput
-                awaitEachGesture {
-                    awaitFirstDown()
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    currentOnPress()
-                    try {
-                        waitForUpOrCancellation()
-                    } finally {
-                        currentOnRelease()
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (active) {
-            Box(
-                modifier = Modifier
-                    .width(buttonWidth + 8.dp)
-                    .height(buttonHeight + rim + 6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(green.copy(alpha = 0.16f)),
-            )
-        }
-        Box(modifier = Modifier.width(buttonWidth).height(buttonHeight + rim)) {
-            // Rim.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .width(buttonWidth)
-                    .height(buttonHeight)
-                    .clip(shape)
-                    .background(Color(0xFF0B2A18)),
-            )
-            // Face.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset { IntOffset(0, pressOffset.roundToPx()) }
-                    .width(buttonWidth)
-                    .height(buttonHeight)
-                    .clip(shape)
-                    .background(
-                        Brush.verticalGradient(
-                            if (active) {
-                                listOf(Color(0xFFA7F5BE), Color(0xFF34B86A))
-                            } else {
-                                listOf(Color(0xFF4BCB80), Color(0xFF1F7C47))
-                            },
-                        ),
-                    )
-                    .border(
-                        width = if (active) 3.dp else 2.dp,
-                        color = if (active) Color(0xFFE3FFEA) else green,
-                        shape = shape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.accelerate_label),
-                    color = Color(0xFF05301A),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 12.sp,
-                    letterSpacing = 0.6.sp,
-                )
-            }
         }
     }
 }

@@ -22,11 +22,16 @@ enum class DriveDirection(val code: String) {
  * Commands sent from the phone to the car (newline-terminated text protocol).
  *
  * Protocol (9600 baud, 8N1):
- *   F / B / L / R / S     drive mode
- *   FL / FR / BL / BR     diagonal drive modes
- *   SPD:<0-255>           motor PWM duty cycle
- *   LED:1 / LED:0         LED on / off
- * The car answers with "STATE:<mode>,<pwm>,<led>" (see [CarTelemetry]).
+ *   F / B / L / R         drive mode
+ *   FL / FR / BL / BR     diagonal drive modes (8-way joystick)
+ *   S                     stop
+ *   PING                  heartbeat sent while a direction is held (keeps the car's
+ *                         safety watchdog alive; it has no other effect)
+ *   LED:1 / LED:0         headlight button state (toggle)
+ *
+ * The speed/power of the motors is chosen by the students' mBlock program in the car
+ * (extension "Voiture"): the application does not send any speed command.
+ * The car answers with "STATE:<mode>,<speed_cm_s>,<led>" (see [CarTelemetry]).
  */
 sealed interface CarCommand {
     val wire: String
@@ -35,21 +40,12 @@ sealed interface CarCommand {
         override val wire: String get() = direction.code
     }
 
-    data class SetThrottle(val percent: Int) : CarCommand {
-        val clampedPercent: Int get() = percent.coerceIn(0, 100)
-        val pwm: Int get() = percentToPwm(clampedPercent)
-        override val wire: String get() = "SPD:$pwm"
-    }
-
     data class SetLed(val on: Boolean) : CarCommand {
         override val wire: String get() = if (on) "LED:1" else "LED:0"
     }
 
-    companion object {
-        /** Maps 0..100 % to 0..255 PWM using integer rounding. */
-        fun percentToPwm(percent: Int): Int {
-            val clamped = percent.coerceIn(0, 100)
-            return (clamped * 255 + 50) / 100
-        }
+    /** Heartbeat: not shown in the on-screen journal, no effect other than feeding the watchdog. */
+    data object Ping : CarCommand {
+        override val wire: String get() = "PING"
     }
 }

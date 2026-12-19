@@ -1,5 +1,6 @@
 package com.toycar.controller.controller
 
+import com.toycar.controller.car.CarCommand
 import com.toycar.controller.car.CarDevice
 import com.toycar.controller.car.ConnectionState
 import com.toycar.controller.car.DriveDirection
@@ -38,33 +39,37 @@ class ControllerViewModelTest {
         )
         val vm = ControllerViewModel(demoLink, bluetoothLink, CarDevice("Voiture démo", "demo", demo = true))
 
+        /** Sent lines shown in the journal (heartbeat PINGs are filtered out by the links). */
         fun sentWires(): List<String> = vm.ui.value.log
             .filter { it.direction == LogDirection.SENT }
             .map { it.text }
+
+        fun allSentWires(link: MockCarLink): List<String> = link.sentCommands.map { it.wire }
+
+        fun pingCount(link: MockCarLink): Int = link.sentCommands.count { it is CarCommand.Ping }
     }
 
-    private fun TestScope.connectDemo(fixture: Fixture) {
-        fixture.vm.connectDemo()
+    private fun TestScope.connectDemo(f: Fixture) {
+        f.vm.connectDemo()
         advanceTimeBy(400L)
         runCurrent()
     }
 
     @Test
-    fun `initial state is disconnected and stopped at zero speed`() = runTest {
+    fun `initial state is disconnected stopped without speed`() = runTest {
         val f = Fixture(this)
         val state = f.vm.ui.value
         assertEquals(ConnectionState.Disconnected, state.connection)
         assertFalse(state.isConnected)
         assertFalse(state.isMoving)
-        assertFalse(state.accelerating)
         assertEquals(DriveDirection.STOP, state.mode)
-        assertEquals(0, state.speedPercent)
         assertFalse(state.ledOn)
-        assertNull(state.appliedSpeedPercent)
+        assertNull(state.estimatedSpeedMetersPerSecond)
+        assertTrue(state.log.isEmpty())
     }
 
     @Test
-    fun `demo connection syncs speed and led to the car`() = runTest {
+    fun `demo connection syncs only the led and shows zero estimated speed`() = runTest {
         val f = Fixture(this)
         f.vm.connectDemo()
         advanceTimeBy(100L)
@@ -76,165 +81,112 @@ class ControllerViewModelTest {
         val state = f.vm.ui.value
         assertTrue(state.connection is ConnectionState.Connected)
         assertTrue((state.connection as ConnectionState.Connected).device.demo)
-        assertEquals(0, state.speedPercent)
-        assertEquals(0, state.appliedSpeedPercent)
-        assertEquals(listOf("SPD:0", "LED:0"), f.sentWires())
+        assertEquals(0.0, state.estimatedSpeedMetersPerSecond!!, 1e-9)
+        assertEquals(listOf("LED:0"), f.sentWires())
+        assertTrue(f.allSentWires(f.demoLink).none { it.startsWith("SPD") })
     }
 
     @Test
     fun `direction buttons are ignored while disconnected`() = runTest {
         val f = Fixture(this)
         f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
         assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertFalse(f.vm.ui.value.accelerating)
         assertTrue(f.sentWires().isEmpty())
         advanceTimeBy(1000L)
         runCurrent()
-        assertTrue(f.sentWires().isEmpty())
+        assertTrue(f.demoLink.sentCommands.isEmpty())
+        assertTrue(f.bluetoothLink.sentCommands.isEmpty())
     }
 
     @Test
-    fun `holding a direction drives at base speed without accelerator`() = runTest {
+    fun `holding a direction sends it then a periodic heartbeat hidden from the journal`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
 
         f.vm.press(DriveDirection.FORWARD)
+        runCurrent()
         assertEquals(DriveDirection.FORWARD, f.vm.ui.value.mode)
         assertTrue(f.vm.ui.value.isMoving)
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals(listOf("SPD:128", "F"), f.sentWires().drop(2))
+        assertEquals("F", f.demoLink.sentCommands.last().wire)
+        assertEquals("F", f.sentWires().last())
+        assertTrue(f.sentWires().none { it.startsWith("SPD") })
+        assertEquals(0, f.pingCount(f.demoLink))
 
-        val sentCount = f.sentWires().size
-        advanceTimeBy(2000L)
+        advanceTimeBy(200L)
         runCurrent()
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals(sentCount, f.sentWires().size)
-        assertEquals(50, f.vm.ui.value.appliedSpeedPercent)
-    }
+        assertEquals(1, f.pingCount(f.demoLink))
+        assertTrue(f.sentWires().none { it == "PING" })
 
-    @Test
-    fun `holding accelerate while moving ramps up to 100 and caps`() = runTest {
-        val f = Fixture(this)
-        connectDemo(f)
-        f.vm.press(DriveDirection.FORWARD)
-
-        f.vm.startAccelerating()
-        assertTrue(f.vm.ui.value.accelerating)
-        assertEquals(50, f.vm.ui.value.speedPercent)
-
-        advanceTimeBy(150L)
+        advanceTimeBy(400L)
         runCurrent()
-        assertEquals(55, f.vm.ui.value.speedPercent)
-        assertEquals("SPD:140", f.sentWires().last())
-
-        advanceTimeBy(1500L)
-        runCurrent()
-        assertEquals(100, f.vm.ui.value.speedPercent)
-        assertEquals("SPD:255", f.sentWires().last())
-        assertEquals(100, f.vm.ui.value.appliedSpeedPercent)
-
-        val sentCount = f.sentWires().size
-        advanceTimeBy(2000L)
-        runCurrent()
-        assertEquals(100, f.vm.ui.value.speedPercent)
-        assertEquals(sentCount, f.sentWires().size)
-    }
-
-    @Test
-    fun `releasing accelerate coasts back to base speed while still moving`() = runTest {
-        val f = Fixture(this)
-        connectDemo(f)
-        f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
-
-        advanceTimeBy(600L)
-        runCurrent()
-        assertEquals(70, f.vm.ui.value.speedPercent)
-
-        f.vm.stopAccelerating()
-        assertFalse(f.vm.ui.value.accelerating)
+        assertEquals(3, f.pingCount(f.demoLink))
         assertEquals(DriveDirection.FORWARD, f.vm.ui.value.mode)
+        assertEquals(0.25, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
-        advanceTimeBy(150L)
+        // Always stop at the end of the test: a running heartbeat would never let runTest finish.
+        f.vm.release()
         runCurrent()
-        assertEquals(65, f.vm.ui.value.speedPercent)
-
-        advanceTimeBy(1000L)
-        runCurrent()
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals("SPD:128", f.sentWires().last())
-        assertEquals(DriveDirection.FORWARD, f.vm.ui.value.mode)
-
-        val sentCount = f.sentWires().size
-        advanceTimeBy(1000L)
-        runCurrent()
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals(sentCount, f.sentWires().size)
     }
 
     @Test
-    fun `accelerator held before moving ramps once a direction is engaged`() = runTest {
+    fun `estimated speed comes from the car telemetry`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
-
-        val initialSent = f.sentWires().size
-        f.vm.startAccelerating()
-        assertTrue(f.vm.ui.value.accelerating)
-        advanceTimeBy(1000L)
-        runCurrent()
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertEquals(initialSent, f.sentWires().size)
+        assertEquals(0.0, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
         f.vm.press(DriveDirection.FORWARD)
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals(listOf("SPD:128", "F"), f.sentWires().takeLast(2))
-
-        advanceTimeBy(150L)
         runCurrent()
-        assertEquals(55, f.vm.ui.value.speedPercent)
+        assertEquals(0.25, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
-        advanceTimeBy(1500L)
+        f.vm.press(DriveDirection.FORWARD_LEFT)
         runCurrent()
-        assertEquals(100, f.vm.ui.value.speedPercent)
-    }
+        assertEquals(0.21, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
-    @Test
-    fun `releasing the joystick stops the car resets speed and cancels the ramp`() = runTest {
-        val f = Fixture(this)
-        connectDemo(f)
-        f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
-        advanceTimeBy(300L)
+        f.vm.press(DriveDirection.BACKWARD_LEFT)
         runCurrent()
-        assertEquals(60, f.vm.ui.value.speedPercent)
+        assertEquals(0.24, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
         f.vm.release()
+        runCurrent()
+        assertEquals(0.0, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
+    }
+
+    @Test
+    fun `releasing the joystick stops the car and cancels the heartbeat`() = runTest {
+        val f = Fixture(this)
+        connectDemo(f)
+        f.vm.press(DriveDirection.FORWARD)
+        advanceTimeBy(450L)
+        runCurrent()
+        assertEquals(2, f.pingCount(f.demoLink))
+
+        f.vm.release()
+        runCurrent()
         assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
         assertFalse(f.vm.ui.value.isMoving)
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertEquals(listOf("SPD:0", "S"), f.sentWires().takeLast(2))
-        assertEquals(0, f.vm.ui.value.appliedSpeedPercent)
+        assertEquals("S", f.demoLink.sentCommands.last().wire)
+        assertEquals("S", f.sentWires().last())
+        assertEquals(0.0, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
-        val sentCount = f.sentWires().size
+        val sentCount = f.demoLink.sentCommands.size
         advanceTimeBy(1000L)
         runCurrent()
-        assertEquals(sentCount, f.sentWires().size)
-        assertEquals(0, f.vm.ui.value.speedPercent)
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
+        assertEquals(2, f.pingCount(f.demoLink))
     }
 
     @Test
     fun `releasing when already stopped does not send anything`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
-        val sentCount = f.sentWires().size
+        val sentCount = f.demoLink.sentCommands.size
         f.vm.release()
-        assertEquals(sentCount, f.sentWires().size)
+        runCurrent()
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
     }
 
     @Test
-    fun `all eight directions send their code with a fresh base speed`() = runTest {
+    fun `all eight directions send their code and release sends stop`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
 
@@ -250,53 +202,67 @@ class ControllerViewModelTest {
         )
         for ((direction, code) in directions) {
             f.vm.press(direction)
-            assertEquals(50, f.vm.ui.value.speedPercent)
-            assertEquals(listOf("SPD:128", code), f.sentWires().takeLast(2))
+            runCurrent()
+            assertEquals(code, f.demoLink.sentCommands.last().wire)
+            assertEquals(code, f.sentWires().last())
             f.vm.release()
-            assertEquals(listOf("SPD:0", "S"), f.sentWires().takeLast(2))
+            runCurrent()
+            assertEquals("S", f.demoLink.sentCommands.last().wire)
+            assertEquals("S", f.sentWires().last())
         }
+        assertTrue(f.sentWires().none { it.startsWith("SPD") })
     }
 
     @Test
-    fun `pressing a new direction restarts at base speed and keeps accelerating`() = runTest {
+    fun `changing direction while moving sends the new code without stop and keeps the heartbeat`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
         f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
-        advanceTimeBy(300L)
+        advanceTimeBy(200L)
         runCurrent()
-        assertEquals(60, f.vm.ui.value.speedPercent)
+        assertEquals(1, f.pingCount(f.demoLink))
 
         f.vm.press(DriveDirection.FORWARD_LEFT)
-        assertEquals(DriveDirection.FORWARD_LEFT, f.vm.ui.value.mode)
-        assertEquals(50, f.vm.ui.value.speedPercent)
-        assertEquals(listOf("SPD:128", "FL"), f.sentWires().takeLast(2))
-
-        advanceTimeBy(150L)
         runCurrent()
-        assertEquals(55, f.vm.ui.value.speedPercent)
+        assertEquals(DriveDirection.FORWARD_LEFT, f.vm.ui.value.mode)
+        assertEquals("FL", f.demoLink.sentCommands.last().wire)
+        assertEquals(0.21, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
+        assertTrue(f.sentWires().none { it == "S" })
+
+        advanceTimeBy(200L)
+        runCurrent()
+        assertEquals(2, f.pingCount(f.demoLink))
+
+        f.vm.release()
+        runCurrent()
+        assertEquals("S", f.demoLink.sentCommands.last().wire)
     }
 
     @Test
-    fun `host pause stops the car resets accelerator and cancels the ramp`() = runTest {
+    fun `host pause stops the car and cancels the heartbeat`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
         f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
-        advanceTimeBy(300L)
+        advanceTimeBy(200L)
         runCurrent()
-        assertEquals(60, f.vm.ui.value.speedPercent)
+        assertEquals(1, f.pingCount(f.demoLink))
 
         f.vm.onHostPause()
+        runCurrent()
         assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertFalse(f.vm.ui.value.accelerating)
-        assertEquals(listOf("SPD:0", "S"), f.sentWires().takeLast(2))
+        assertEquals("S", f.demoLink.sentCommands.last().wire)
+        assertEquals("S", f.sentWires().last())
+        assertEquals(0.0, f.vm.ui.value.estimatedSpeedMetersPerSecond!!, 1e-9)
 
-        val sentCount = f.sentWires().size
+        val sentCount = f.demoLink.sentCommands.size
         advanceTimeBy(1000L)
         runCurrent()
-        assertEquals(sentCount, f.sentWires().size)
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
+
+        // Pausing again while already stopped does nothing.
+        f.vm.onHostPause()
+        runCurrent()
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
     }
 
     @Test
@@ -321,33 +287,61 @@ class ControllerViewModelTest {
         assertTrue(f.sentWires().isEmpty())
 
         connectDemo(f)
-        assertEquals("LED:1", f.sentWires().last())
+        assertEquals("LED:1", f.demoLink.sentCommands.last().wire)
+        assertEquals(listOf("LED:1"), f.sentWires())
     }
 
     @Test
-    fun `disconnect resets driving state speed accelerator and telemetry`() = runTest {
+    fun `led toggle is not sent while disconnected`() = runTest {
+        val f = Fixture(this)
+        f.vm.toggleLed()
+        advanceTimeBy(500L)
+        runCurrent()
+        assertTrue(f.demoLink.sentCommands.isEmpty())
+        assertTrue(f.bluetoothLink.sentCommands.isEmpty())
+        assertTrue(f.vm.ui.value.ledOn)
+    }
+
+    @Test
+    fun `disconnect resets driving state and telemetry and cancels the heartbeat`() = runTest {
         val f = Fixture(this)
         connectDemo(f)
         f.vm.press(DriveDirection.FORWARD)
-        f.vm.startAccelerating()
-        advanceTimeBy(300L)
+        advanceTimeBy(200L)
         runCurrent()
 
         f.vm.disconnect()
+        runCurrent()
         val state = f.vm.ui.value
         assertEquals(ConnectionState.Disconnected, state.connection)
         assertEquals(DriveDirection.STOP, state.mode)
-        assertEquals(0, state.speedPercent)
-        assertFalse(state.accelerating)
-        assertNull(state.appliedSpeedPercent)
+        assertNull(state.estimatedSpeedMetersPerSecond)
 
-        val sentCount = f.sentWires().size
+        val sentCount = f.demoLink.sentCommands.size
         f.vm.press(DriveDirection.FORWARD)
         advanceTimeBy(1000L)
         runCurrent()
         assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertEquals(sentCount, f.sentWires().size)
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
+    }
+
+    @Test
+    fun `connection loss stops the driving state and the heartbeat`() = runTest {
+        val f = Fixture(this)
+        connectDemo(f)
+        f.vm.press(DriveDirection.FORWARD)
+        advanceTimeBy(200L)
+        runCurrent()
+
+        f.demoLink.disconnect()
+        runCurrent()
+        assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
+        assertNull(f.vm.ui.value.estimatedSpeedMetersPerSecond)
+
+        val sentCount = f.demoLink.sentCommands.size
+        advanceTimeBy(1000L)
+        runCurrent()
+        assertEquals(sentCount, f.demoLink.sentCommands.size)
     }
 
     @Test
@@ -358,19 +352,20 @@ class ControllerViewModelTest {
 
         val hc05 = CarDevice("HC-05", "98:D3:31:F5:12:34")
         f.vm.connect(hc05)
+        runCurrent()
         assertEquals(ConnectionState.Disconnected, f.demoLink.connection.value)
         assertEquals(ConnectionState.Connecting(hc05), f.vm.ui.value.connection)
         assertEquals(DriveDirection.STOP, f.vm.ui.value.mode)
-        assertEquals(0, f.vm.ui.value.speedPercent)
-        assertFalse(f.vm.ui.value.accelerating)
-        // Demo car was stopped before disconnecting.
-        assertTrue(f.demoLink.log.value.any { it.text == "S" })
+        assertNull(f.vm.ui.value.estimatedSpeedMetersPerSecond)
+        // Demo car was stopped before disconnecting (plain S, no speed command).
+        assertTrue(f.demoLink.sentCommands.any { it.wire == "S" })
+        assertTrue(f.allSentWires(f.demoLink).none { it.startsWith("SPD") })
 
         advanceTimeBy(400L)
         runCurrent()
         assertEquals(ConnectionState.Connected(hc05), f.vm.ui.value.connection)
         assertFalse(f.vm.ui.value.connection.let { it is ConnectionState.Connected && it.device.demo })
-        assertEquals(listOf("SPD:0", "LED:0"), f.sentWires().takeLast(2))
+        assertEquals(listOf("LED:0"), f.sentWires())
     }
 
     @Test

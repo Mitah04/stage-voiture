@@ -152,7 +152,8 @@ class BluetoothCarLink(private val context: Context) : CarLink {
 
     override fun send(command: CarCommand) {
         if (_connection.value !is ConnectionState.Connected) return
-        _log.addLog(LogDirection.SENT, command.wire)
+        // Heartbeats are not written to the on-screen journal to avoid flooding it.
+        if (command !is CarCommand.Ping) _log.addLog(LogDirection.SENT, command.wire)
         scope.launch {
             writeMutex.withLock {
                 val sock = socket ?: return@withLock

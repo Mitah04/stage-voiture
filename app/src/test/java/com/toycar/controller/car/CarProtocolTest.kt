@@ -43,45 +43,8 @@ class CarProtocolTest {
     }
 
     @Test
-    fun `telemetry parses diagonal modes`() {
-        assertEquals(
-            CarTelemetry(DriveDirection.FORWARD_LEFT, 180, true),
-            CarTelemetry.parse("STATE:FL,180,1"),
-        )
-        assertEquals(
-            CarTelemetry(DriveDirection.FORWARD_RIGHT, 100, false),
-            CarTelemetry.parse("STATE:FR,100,0"),
-        )
-        assertEquals(
-            CarTelemetry(DriveDirection.BACKWARD_LEFT, 255, true),
-            CarTelemetry.parse("STATE:BL,255,1"),
-        )
-        assertEquals(
-            CarTelemetry(DriveDirection.BACKWARD_RIGHT, 0, false),
-            CarTelemetry.parse("STATE:BR,0,0"),
-        )
-    }
-
-    @Test
-    fun `throttle percent maps to pwm 0-255`() {
-        assertEquals(0, CarCommand.percentToPwm(0))
-        assertEquals(128, CarCommand.percentToPwm(50))
-        assertEquals(153, CarCommand.percentToPwm(60))
-        assertEquals(255, CarCommand.percentToPwm(100))
-    }
-
-    @Test
-    fun `throttle percent is clamped`() {
-        assertEquals(0, CarCommand.percentToPwm(-20))
-        assertEquals(255, CarCommand.percentToPwm(150))
-        assertEquals("SPD:255", CarCommand.SetThrottle(300).wire)
-        assertEquals("SPD:0", CarCommand.SetThrottle(-5).wire)
-    }
-
-    @Test
-    fun `throttle command wire format`() {
-        assertEquals("SPD:153", CarCommand.SetThrottle(60).wire)
-        assertEquals(153, CarCommand.SetThrottle(60).pwm)
+    fun `ping heartbeat wire format`() {
+        assertEquals("PING", CarCommand.Ping.wire)
     }
 
     @Test
@@ -91,10 +54,37 @@ class CarProtocolTest {
     }
 
     @Test
-    fun `telemetry parses valid state line`() {
-        val t = CarTelemetry.parse("STATE:F,153,1")
-        assertEquals(CarTelemetry(DriveDirection.FORWARD, 153, true), t)
-        assertEquals(60, t!!.throttlePercent)
+    fun `telemetry parses diagonal modes`() {
+        assertEquals(
+            CarTelemetry(DriveDirection.FORWARD_LEFT, 21, true),
+            CarTelemetry.parse("STATE:FL,21,1"),
+        )
+        assertEquals(
+            CarTelemetry(DriveDirection.FORWARD_RIGHT, 25, false),
+            CarTelemetry.parse("STATE:FR,25,0"),
+        )
+        assertEquals(
+            CarTelemetry(DriveDirection.BACKWARD_LEFT, 24, true),
+            CarTelemetry.parse("STATE:BL,24,1"),
+        )
+        assertEquals(
+            CarTelemetry(DriveDirection.BACKWARD_RIGHT, 0, false),
+            CarTelemetry.parse("STATE:BR,0,0"),
+        )
+    }
+
+    @Test
+    fun `telemetry parses valid state line and converts cm per second to m per s`() {
+        val t = CarTelemetry.parse("STATE:F,25,0")
+        assertEquals(CarTelemetry(DriveDirection.FORWARD, 25, false), t)
+        assertEquals(0.25, t!!.speedMetersPerSecond, 1e-9)
+
+        val full = CarTelemetry.parse("STATE:F,43,1")
+        assertEquals(43, full!!.speedCmS)
+        assertEquals(0.43, full.speedMetersPerSecond, 1e-9)
+
+        val stopped = CarTelemetry.parse("STATE:S,0,0")
+        assertEquals(0.0, stopped!!.speedMetersPerSecond, 1e-9)
     }
 
     @Test
@@ -106,21 +96,37 @@ class CarProtocolTest {
     }
 
     @Test
+    fun `telemetry accepts larger speeds within 0-255 for tolerance`() {
+        val t = CarTelemetry.parse("STATE:F,255,0")
+        assertEquals(255, t!!.speedCmS)
+        assertEquals(2.55, t.speedMetersPerSecond, 1e-9)
+    }
+
+    @Test
     fun `telemetry rejects malformed lines`() {
         assertNull(CarTelemetry.parse(""))
         assertNull(CarTelemetry.parse("hello"))
         assertNull(CarTelemetry.parse("STATE:X,10,0"))
         assertNull(CarTelemetry.parse("STATE:F,300,0"))
+        assertNull(CarTelemetry.parse("STATE:F,256,0"))
         assertNull(CarTelemetry.parse("STATE:F,-1,0"))
         assertNull(CarTelemetry.parse("STATE:F,abc,0"))
         assertNull(CarTelemetry.parse("STATE:F,10,2"))
         assertNull(CarTelemetry.parse("STATE:F,10"))
+        assertNull(CarTelemetry.parse("STATE:F,10,0,extra"))
     }
 
     @Test
     fun `telemetry round trips through wire format`() {
-        val state = CarTelemetry(DriveDirection.RIGHT, 128, true)
+        val state = CarTelemetry(DriveDirection.RIGHT, 43, true)
+        assertEquals("STATE:R,43,1", state.toWire())
         assertEquals(state, CarTelemetry.parse(state.toWire()))
-        assertEquals(50, state.throttlePercent)
+        assertEquals(0.43, state.speedMetersPerSecond, 1e-9)
+    }
+
+    @Test
+    fun `telemetry wire format clamps speed to zero and 255`() {
+        assertEquals("STATE:S,0,0", CarTelemetry(DriveDirection.STOP, -5, false).toWire())
+        assertEquals("STATE:F,255,0", CarTelemetry(DriveDirection.FORWARD, 999, false).toWire())
     }
 }

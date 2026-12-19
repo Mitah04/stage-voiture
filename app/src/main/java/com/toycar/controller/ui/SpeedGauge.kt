@@ -23,32 +23,39 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toycar.controller.R
+import java.util.Locale
+
+/** Full scale of the gauge in m/s (theoretical maximum of the car is about 0.43 m/s). */
+const val SPEED_GAUGE_MAX_MPS = 0.50
 
 /**
- * Speedometer-style gauge displaying the throttle percentage (power sent to the
- * motors). There is no wheel sensor, so this is a command level, not a measured RPM.
+ * Speedometer-style gauge displaying the **estimated** speed in m/s reported by the car
+ * in its `STATE:` telemetry (computed by the car from the students' motor blocks; there is
+ * no wheel sensor, so this is a theoretical estimate, not a measurement).
  * The arc colour follows the level: green → amber → red.
  */
 @Composable
-fun ThrottleGauge(
-    percent: Int,
+fun SpeedGauge(
+    speedMetersPerSecond: Double?,
     active: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 170.dp,
 ) {
-    val clamped = percent.coerceIn(0, 100)
+    val speed = (speedMetersPerSecond ?: 0.0).coerceIn(0.0, SPEED_GAUGE_MAX_MPS)
+    val fraction = (speed / SPEED_GAUGE_MAX_MPS).toFloat().coerceIn(0f, 1f)
     val animatedFraction by animateFloatAsState(
-        targetValue = clamped / 100f,
-        label = "throttle",
+        targetValue = fraction,
+        label = "estimatedSpeed",
     )
     val colors = MaterialTheme.colorScheme
     val levelColor = when {
-        clamped < 34 -> Color(0xFF7BE495)
-        clamped < 67 -> Color(0xFFFFC857)
+        fraction < 0.34f -> Color(0xFF7BE495)
+        fraction < 0.67f -> Color(0xFFFFC857)
         else -> Color(0xFFFF6B5E)
     }
     val progressColor by animateColorAsState(targetValue = levelColor, label = "levelColor")
     val compact = size < 150.dp
+    val speedText = String.format(Locale.FRANCE, "%.2f", speed)
 
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(size)) {
@@ -125,7 +132,7 @@ fun ThrottleGauge(
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = stringResource(R.string.percent_format, clamped),
+                text = speedText,
                 style = if (compact) {
                     MaterialTheme.typography.headlineLarge
                 } else {
@@ -135,10 +142,17 @@ fun ThrottleGauge(
                 color = colors.onBackground,
             )
             Text(
-                text = stringResource(R.string.accelerator_caps),
+                text = stringResource(R.string.speed_unit),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.speed_gauge_caption),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
-                letterSpacing = 1.1.sp,
+                letterSpacing = 0.8.sp,
+                fontSize = 9.sp,
             )
         }
     }

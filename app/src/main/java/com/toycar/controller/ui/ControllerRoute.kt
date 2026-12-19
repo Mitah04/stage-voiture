@@ -47,8 +47,6 @@ fun ControllerRoute(
         ui = ui,
         onPress = viewModel::press,
         onRelease = viewModel::release,
-        onAccelerateStart = viewModel::startAccelerating,
-        onAccelerateStop = viewModel::stopAccelerating,
         onLedToggle = viewModel::toggleLed,
         onConnectDemo = viewModel::connectDemo,
         onConnectDevice = viewModel::connect,

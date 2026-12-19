@@ -15,8 +15,13 @@ import kotlinx.coroutines.launch
 /**
  * Simulated car used for the demo mode and for tests.
  *
- * Accepts the same commands as the real firmware, logs them, and echoes
- * `STATE:` telemetry immediately after commands and periodically afterwards.
+ * Accepts the same commands as the real car (directions, `S`, `LED`, `PING`) and echoes
+ * `STATE:<mode>,<speed_cm_s>,<led>` immediately after commands that change the state and
+ * periodically afterwards.
+ *
+ * As the demo has no student program, each direction is given a fixed illustrative
+ * estimated speed: 25 cm/s for the cardinal directions, 21 cm/s for the forward
+ * diagonals and 24 cm/s for the backward diagonals (0 when stopped).
  */
 class MockCarLink(
     scope: CoroutineScope? = null,
@@ -36,16 +41,21 @@ class MockCarLink(
     private val _log = MutableStateFlow<List<LogEntry>>(emptyList())
     override val log: StateFlow<List<LogEntry>> = _log.asStateFlow()
 
+    /** Every command accepted while connected (including heartbeats), for tests. */
+    private val _sentCommands = mutableListOf<CarCommand>()
+    val sentCommands: List<CarCommand> get() = _sentCommands.toList()
+
     private var job: Job? = null
     private var connected = false
     private var mode = DriveDirection.STOP
-    private var pwm = 0
+    private var speedCmS = 0
     private var ledOn = false
 
     override fun pairedDevices(): List<CarDevice> = emptyList()
 
     override fun connect(device: CarDevice) {
         job?.cancel()
+        _sentCommands.clear()
         resetState()
         _connection.value = ConnectionState.Connecting(device)
         _log.addLog(LogDirection.INFO, "Connexion à ${device.name}…")
@@ -76,11 +86,20 @@ class MockCarLink(
 
     override fun send(command: CarCommand) {
         if (!connected) return
+        _sentCommands += command
+        if (command is CarCommand.Ping) {
+            // Heartbeat: accepted (and recorded) but does not change the car's state,
+            // is not shown in the journal and does not trigger telemetry.
+            return
+        }
         _log.addLog(LogDirection.SENT, command.wire)
         when (command) {
-            is CarCommand.Drive -> mode = command.direction
-            is CarCommand.SetThrottle -> pwm = command.pwm
+            is CarCommand.Drive -> {
+                mode = command.direction
+                speedCmS = demoSpeedCmS(command.direction)
+            }
             is CarCommand.SetLed -> ledOn = command.on
+            CarCommand.Ping -> Unit
         }
         emitTelemetry(log = true)
     }
@@ -90,14 +109,21 @@ class MockCarLink(
         if (ownsScope) scope.cancel()
     }
 
+    private fun demoSpeedCmS(direction: DriveDirection): Int = when (direction) {
+        DriveDirection.STOP -> 0
+        DriveDirection.FORWARD_LEFT, DriveDirection.FORWARD_RIGHT -> 21
+        DriveDirection.BACKWARD_LEFT, DriveDirection.BACKWARD_RIGHT -> 24
+        else -> 25
+    }
+
     private fun resetState() {
         mode = DriveDirection.STOP
-        pwm = 0
+        speedCmS = 0
         ledOn = false
     }
 
     private fun emitTelemetry(log: Boolean) {
-        val state = CarTelemetry(mode = mode, pwm = pwm, ledOn = ledOn)
+        val state = CarTelemetry(mode = mode, speedCmS = speedCmS, ledOn = ledOn)
         _telemetry.value = state
         if (log) _log.addLog(LogDirection.RECEIVED, state.toWire())
     }

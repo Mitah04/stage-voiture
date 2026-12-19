@@ -26,13 +26,9 @@ import kotlinx.coroutines.launch
 data class ControllerUiState(
     val connection: ConnectionState = ConnectionState.Disconnected,
     val mode: DriveDirection = DriveDirection.STOP,
-    /** Current commanded speed, 0–100 %. Ramps up while the accelerator button is held. */
-    val speedPercent: Int = 0,
-    /** True while the ACCÉLÉRER button is held down. */
-    val accelerating: Boolean = false,
     val ledOn: Boolean = false,
-    /** Speed % reported back by the car (null until telemetry arrives). */
-    val appliedSpeedPercent: Int? = null,
+    /** Estimated speed in m/s reported by the car in its telemetry (null until it arrives). */
+    val estimatedSpeedMetersPerSecond: Double? = null,
     val log: List<LogEntry> = emptyList(),
     val pairedDevices: List<CarDevice> = emptyList(),
 ) {
@@ -44,10 +40,11 @@ data class ControllerUiState(
  * Holds the controller state and forwards user actions to whichever [CarLink]
  * is active (demo simulator or the real Bluetooth module).
  *
- * Driving model: holding a direction drives the car at [BASE_SPEED_PERCENT]. Holding the
- * accelerator button ramps the speed up by [SPEED_STEP_PERCENT] every [RAMP_INTERVAL_MS]
- * up to [MAX_SPEED_PERCENT]; releasing it coasts back down to [BASE_SPEED_PERCENT].
- * Releasing the joystick stops the car and resets the speed to 0.
+ * Driving model: the speed/power of the motors is chosen by the students' mBlock program
+ * in the car; the application only sends the direction (or `S`). While a direction is
+ * held it sends a [CarCommand.Ping] heartbeat every [HEARTBEAT_INTERVAL_MS] so the car's
+ * safety watchdog (500 ms without a valid line) stays awake. The estimated speed shown on
+ * the gauge comes from the car's `STATE:` telemetry.
  */
 class ControllerViewModel(
     private val demoLink: CarLink,
@@ -59,7 +56,7 @@ class ControllerViewModel(
     val ui: StateFlow<ControllerUiState> = _ui.asStateFlow()
 
     private val active = MutableStateFlow<CarLink?>(null)
-    private var speedJob: Job? = null
+    private var heartbeatJob: Job? = null
 
     init {
         observe(demoLink)
@@ -72,19 +69,20 @@ class ControllerViewModel(
                 if (active.value !== link) return@collect
                 val wasConnected = _ui.value.connection is ConnectionState.Connected
                 val nowConnected = conn is ConnectionState.Connected
-                if (!nowConnected) cancelSpeedJob()
+                if (!nowConnected) cancelHeartbeat()
                 _ui.update { state ->
                     state.copy(
                         connection = conn,
                         mode = if (nowConnected) state.mode else DriveDirection.STOP,
-                        speedPercent = if (nowConnected) state.speedPercent else 0,
-                        accelerating = if (nowConnected) state.accelerating else false,
-                        appliedSpeedPercent = if (nowConnected) state.appliedSpeedPercent else null,
+                        estimatedSpeedMetersPerSecond = if (nowConnected) {
+                            state.estimatedSpeedMetersPerSecond
+                        } else {
+                            null
+                        },
                     )
                 }
                 if (nowConnected && !wasConnected) {
-                    // Sync the car with the controls as soon as the link is up.
-                    link.send(CarCommand.SetThrottle(_ui.value.speedPercent))
+                    // Sync the headlight button state with the car as soon as the link is up.
                     link.send(CarCommand.SetLed(_ui.value.ledOn))
                 }
             }
@@ -92,7 +90,9 @@ class ControllerViewModel(
         viewModelScope.launch {
             link.telemetry.collect { telemetry ->
                 if (active.value !== link) return@collect
-                _ui.update { it.copy(appliedSpeedPercent = telemetry?.throttlePercent) }
+                _ui.update {
+                    it.copy(estimatedSpeedMetersPerSecond = telemetry?.speedMetersPerSecond)
+                }
             }
         }
         viewModelScope.launch {
@@ -103,16 +103,15 @@ class ControllerViewModel(
         }
     }
 
-    /** Zeroes the motor PWM then stops the drive mode. */
+    /** Stops the drive mode on the car (the motor power is handled by its own program). */
     private fun sendStop(link: CarLink) {
-        link.send(CarCommand.SetThrottle(0))
         link.send(CarCommand.Drive(DriveDirection.STOP))
     }
 
     private fun selectLink(link: CarLink) {
         val current = active.value
         if (current != null && current !== link) {
-            cancelSpeedJob()
+            cancelHeartbeat()
             if (current.connection.value is ConnectionState.Connected) {
                 sendStop(current)
             }
@@ -123,9 +122,7 @@ class ControllerViewModel(
             state.copy(
                 connection = link.connection.value,
                 mode = DriveDirection.STOP,
-                speedPercent = 0,
-                accelerating = false,
-                appliedSpeedPercent = null,
+                estimatedSpeedMetersPerSecond = null,
                 log = link.log.value,
             )
         }
@@ -146,7 +143,7 @@ class ControllerViewModel(
     }
 
     fun disconnect() {
-        cancelSpeedJob()
+        cancelHeartbeat()
         active.value?.disconnect()
     }
 
@@ -154,10 +151,7 @@ class ControllerViewModel(
         _ui.update { it.copy(pairedDevices = bluetoothLink.pairedDevices()) }
     }
 
-    /**
-     * Called when the joystick engages a direction: starts the car at the base speed.
-     * If the accelerator button is already held, the speed then ramps up automatically.
-     */
+    /** Called when the joystick engages a direction (or changes to another one). */
     fun press(direction: DriveDirection) {
         if (direction == DriveDirection.STOP) {
             stopMoving(force = true)
@@ -165,75 +159,32 @@ class ControllerViewModel(
         }
         if (_ui.value.connection !is ConnectionState.Connected) return
         val link = active.value ?: return
-        cancelSpeedJob()
-        _ui.update {
-            it.copy(
-                mode = direction,
-                speedPercent = BASE_SPEED_PERCENT,
-            )
-        }
-        link.send(CarCommand.SetThrottle(BASE_SPEED_PERCENT))
+        _ui.update { it.copy(mode = direction) }
         link.send(CarCommand.Drive(direction))
-        restartSpeedJob(link)
-    }
-
-    /** Called when the ACCÉLÉRER button goes down: ramps up to max speed while moving. */
-    fun startAccelerating() {
-        if (_ui.value.connection !is ConnectionState.Connected) return
-        if (_ui.value.accelerating) return
-        _ui.update { it.copy(accelerating = true) }
-        active.value?.let { link ->
-            if (_ui.value.isMoving) restartSpeedJob(link)
-        }
-    }
-
-    /** Called when the ACCÉLÉRER button is released: coasts back to the base speed. */
-    fun stopAccelerating() {
-        if (!_ui.value.accelerating) return
-        _ui.update { it.copy(accelerating = false) }
-        active.value?.let { link ->
-            if (_ui.value.isMoving) restartSpeedJob(link)
-        }
-    }
-
-    private fun targetSpeed(state: ControllerUiState): Int = when {
-        state.mode == DriveDirection.STOP -> 0
-        state.accelerating -> MAX_SPEED_PERCENT
-        else -> BASE_SPEED_PERCENT
+        restartHeartbeat(link)
     }
 
     /**
-     * Steps the speed by [SPEED_STEP_PERCENT] every [RAMP_INTERVAL_MS] toward the current
-     * target (100 % when accelerating, 50 % cruise otherwise). Stops when the target is reached.
+     * Sends [CarCommand.Ping] every [HEARTBEAT_INTERVAL_MS] while a direction is held.
+     * The car stops by itself after 500 ms without a valid line (safety when the Bluetooth
+     * link is lost); the heartbeat keeps it alive during normal driving.
      */
-    private fun restartSpeedJob(link: CarLink) {
-        cancelSpeedJob()
-        val initial = _ui.value
-        if (initial.mode == DriveDirection.STOP) return
-        if (initial.speedPercent == targetSpeed(initial)) return
-        speedJob = viewModelScope.launch {
+    private fun restartHeartbeat(link: CarLink) {
+        cancelHeartbeat()
+        heartbeatJob = viewModelScope.launch {
             while (isActive) {
-                delay(RAMP_INTERVAL_MS)
+                delay(HEARTBEAT_INTERVAL_MS)
                 val state = _ui.value
                 if (state.mode == DriveDirection.STOP || state.connection !is ConnectionState.Connected) break
-                val desired = targetSpeed(state)
-                val current = state.speedPercent
-                if (current == desired) break
-                val next = if (current < desired) {
-                    (current + SPEED_STEP_PERCENT).coerceAtMost(desired)
-                } else {
-                    (current - SPEED_STEP_PERCENT).coerceAtLeast(desired)
-                }
-                _ui.update { it.copy(speedPercent = next) }
-                link.send(CarCommand.SetThrottle(next))
+                link.send(CarCommand.Ping)
             }
-            speedJob = null
+            heartbeatJob = null
         }
     }
 
-    private fun cancelSpeedJob() {
-        speedJob?.cancel()
-        speedJob = null
+    private fun cancelHeartbeat() {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
     }
 
     /** Called when the joystick returns to the centre or the finger is lifted: dead-man stop. */
@@ -242,12 +193,12 @@ class ControllerViewModel(
     }
 
     private fun stopMoving(force: Boolean) {
-        cancelSpeedJob()
+        cancelHeartbeat()
         val state = _ui.value
-        val wasActive = state.mode != DriveDirection.STOP || state.speedPercent != 0
+        val wasActive = state.mode != DriveDirection.STOP
         if (!wasActive && !force) return
         if (wasActive) {
-            _ui.update { it.copy(mode = DriveDirection.STOP, speedPercent = 0) }
+            _ui.update { it.copy(mode = DriveDirection.STOP) }
         }
         if (state.connection is ConnectionState.Connected) {
             active.value?.let { sendStop(it) }
@@ -264,27 +215,18 @@ class ControllerViewModel(
 
     /** Lifecycle hook: stop the car when the app goes to the background. */
     fun onHostPause() {
-        cancelSpeedJob()
+        cancelHeartbeat()
         val state = _ui.value
-        val changed = state.mode != DriveDirection.STOP || state.speedPercent != 0 || state.accelerating
-        if (changed) {
-            _ui.update {
-                it.copy(
-                    mode = DriveDirection.STOP,
-                    speedPercent = 0,
-                    accelerating = false,
-                )
-            }
-            if (state.connection is ConnectionState.Connected &&
-                (state.mode != DriveDirection.STOP || state.speedPercent != 0)
-            ) {
+        if (state.mode != DriveDirection.STOP) {
+            _ui.update { it.copy(mode = DriveDirection.STOP) }
+            if (state.connection is ConnectionState.Connected) {
                 active.value?.let { sendStop(it) }
             }
         }
     }
 
     override fun onCleared() {
-        cancelSpeedJob()
+        cancelHeartbeat()
         if (_ui.value.connection is ConnectionState.Connected) {
             active.value?.let { sendStop(it) }
         }
@@ -294,10 +236,8 @@ class ControllerViewModel(
     }
 
     companion object {
-        const val BASE_SPEED_PERCENT = 50
-        const val SPEED_STEP_PERCENT = 5
-        const val MAX_SPEED_PERCENT = 100
-        const val RAMP_INTERVAL_MS = 150L
+        /** Interval between two heartbeats while a direction is held (the car watchdog is 500 ms). */
+        const val HEARTBEAT_INTERVAL_MS = 200L
 
         fun factory(context: Context): ViewModelProvider.Factory {
             val appContext = context.applicationContext

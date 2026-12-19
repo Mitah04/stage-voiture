@@ -12,8 +12,10 @@
     <!-- Écran de contrôle -->
     <string name="journal_show">Journal</string>
     <string name="journal_hide">Masquer le journal</string>
-    <string name="accelerator_caps">VITESSE</string>
-    <string name="engine_label">Moteur</string>
+    <string name="speed_label">Vitesse estimée</string>
+    <string name="speed_unit">m/s</string>
+    <string name="speed_gauge_caption">VITESSE ESTIMÉE</string>
+    <string name="speed_mps_value">%1$s m/s</string>
     <string name="led_label">Phare</string>
     <string name="led_on">ALLUMÉ</string>
     <string name="led_off">ÉTEINT</string>
@@ -21,8 +23,6 @@
     <string name="not_connected_hint">Connectez la voiture pour activer les commandes.</string>
     <string name="log_empty">Aucun message. Connectez la voiture pour voir les échanges.</string>
     <string name="value_placeholder">—</string>
-    <string name="percent_format">%1$d %%</string>
-    <string name="applied_percent_format">%1$s %%</string>
 
     <!-- Joystick -->
     <string name="joystick_cd">Joystick de direction : glisser pour piloter la voiture</string>
@@ -36,10 +36,6 @@
     <string name="dir_forward_right">Avant-droite</string>
     <string name="dir_backward_left">Arrière-gauche</string>
     <string name="dir_backward_right">Arrière-droite</string>
-    <string name="accelerate_label">ACCÉLÉRER</string>
-    <string name="accelerate_cd">Accélérer : maintenir le bouton enfoncé</string>
-    <string name="pressed_state">Enfoncé</string>
-    <string name="released_state">Relâché</string>
 
     <!-- Connexion -->
     <string name="connection_title">Connexion</string>
