@@ -1,0 +1,75 @@
+{
+    "id": "voiture_stage",
+    "iconURL": "voiture_stage/imgs/icon.png",
+    "coverURL": "./res/icon.png",
+    "name": {
+        "zh": "Voiture",
+        "en": "Car (Voiture)",
+        "de": "Voiture",
+        "es": "Voiture",
+        "fr": "Voiture",
+        "id": "Voiture",
+        "ja": "Voiture",
+        "ja-jph": "Voiture",
+        "ko": "Voiture",
+        "pl": "Voiture",
+        "uk": "Voiture",
+        "zh-hant": "Voiture",
+        "nl": "Voiture",
+        "it": "Voiture",
+        "hr": "Voiture",
+        "ru": "Voiture",
+        "pt": "Voiture",
+        "fi": "Voiture",
+        "tr": "Voiture",
+        "tk": "Voiture",
+        "fa": "Voiture"
+    },
+    "description": {
+        "zh": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "en": "Blocks to drive the stage car: 8 joystick directions (up, down, left, right and diagonals), release, left / right motors (power from -255 to 255), headlight (LED D13) and estimated speed in m/s sent to the app.",
+        "de": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "es": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "fr": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "id": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "ja": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "ja-jph": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "ko": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "pl": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "uk": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "zh-hant": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "nl": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "it": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "hr": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "ru": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "pt": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "fi": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "tr": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "tk": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application.",
+        "fa": "Blocs pour piloter la voiture du stage : 8 directions du joystick (haut, bas, gauche, droite et diagonales), relâchement, moteurs gauche / droit (puissance de -255 à 255), phare (LED D13) et vitesse estimée en m/s renvoyée à l'application."
+    },
+    "fromScratch3": false,
+    "targets": [
+        "arduino_uno"
+    ],
+    "main": "voiture_stage/index.js",
+    "codeTypes": [
+        "arduinoc"
+    ],
+    "device": false,
+    "sortId": 999,
+    "version": "2.1.0",
+    "extApiVersion": [
+        "1.0.1",
+        "1.0.3",
+        "1.0.4",
+        "1.0.5",
+        "1.0.6"
+    ],
+    "platform": [
+        "mblockpc",
+        "mblockweb"
+    ],
+    "homepage": "",
+    "feature": []
+}

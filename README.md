@@ -7,6 +7,10 @@ Application Android (Kotlin + Jetpack Compose) pour piloter une voiture Arduino 
 > (`BluetoothCarLink`) et le mode démo (`MockCarLink`). Le firmware Arduino de la voiture est
 > fourni par l'extension mBlock **« Voiture » v2.1.0** (côté voiture, avec les blocs que les
 > jeunes programment).
+>
+> **Partie voiture (Arduino)** : dossier [`arduino/`](arduino/README.md) — croquis Arduino de
+> test prêt à téléverser (`arduino/voiture_test_arduino/`), extension mBlock
+> (`arduino/extension/voiture_stage.mext` + sources) et fiche de câblage PDF.
 
 ## Aperçu
 
