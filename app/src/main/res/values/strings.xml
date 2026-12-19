@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Toy Car Controller</string>
+
+    <!-- Statuts de connexion -->
+    <string name="status_disconnected">Déconnecté</string>
+    <string name="status_connecting">Connexion…</string>
+    <string name="status_demo">Mode démo</string>
+    <string name="status_connected">Connecté</string>
+    <string name="status_failed">Échec connexion</string>
+
+    <!-- Écran de contrôle -->
+    <string name="journal_show">Journal</string>
+    <string name="journal_hide">Masquer le journal</string>
+    <string name="accelerator_caps">VITESSE</string>
+    <string name="engine_label">Moteur</string>
+    <string name="led_label">Phare</string>
+    <string name="led_on">ALLUMÉ</string>
+    <string name="led_off">ÉTEINT</string>
+    <string name="led_switch_cd">Allumer ou éteindre le phare</string>
+    <string name="not_connected_hint">Connectez la voiture pour activer les commandes.</string>
+    <string name="log_empty">Aucun message. Connectez la voiture pour voir les échanges.</string>
+    <string name="value_placeholder">—</string>
+    <string name="percent_format">%1$d %%</string>
+    <string name="applied_percent_format">%1$s %%</string>
+
+    <!-- Joystick -->
+    <string name="joystick_cd">Joystick de direction : glisser pour piloter la voiture</string>
+    <string name="joystick_center">Centre</string>
+    <string name="joystick_moving">Direction : %1$s</string>
+    <string name="dir_forward">Avant</string>
+    <string name="dir_backward">Arrière</string>
+    <string name="dir_left">Gauche</string>
+    <string name="dir_right">Droite</string>
+    <string name="dir_forward_left">Avant-gauche</string>
+    <string name="dir_forward_right">Avant-droite</string>
+    <string name="dir_backward_left">Arrière-gauche</string>
+    <string name="dir_backward_right">Arrière-droite</string>
+    <string name="accelerate_label">ACCÉLÉRER</string>
+    <string name="accelerate_cd">Accélérer : maintenir le bouton enfoncé</string>
+    <string name="pressed_state">Enfoncé</string>
+    <string name="released_state">Relâché</string>
+
+    <!-- Connexion -->
+    <string name="connection_title">Connexion</string>
+    <string name="connection_connecting_to">Connexion à %1$s…</string>
+    <string name="connection_connected_to">Connecté à %1$s</string>
+    <string name="connection_failed">Erreur : %1$s</string>
+    <string name="disconnect">Déconnecter</string>
+    <string name="demo_section_title">Mode démo (sans Bluetooth)</string>
+    <string name="demo_section_desc">Simule une voiture pour tester l\'interface.</string>
+    <string name="demo_start">Démarrer la démo</string>
+    <string name="bt_section_title">Bluetooth (HC-05 / HC-06)</string>
+    <string name="bt_permission_needed">L\'autorisation Bluetooth est nécessaire pour lister et connecter les appareils appairés.</string>
+    <string name="bt_grant_permission">Autoriser Bluetooth</string>
+    <string name="bt_no_paired">Aucun appareil appairé. Associez le HC-05 dans les réglages Bluetooth du téléphone (code 1234 ou 0000), puis actualisez.</string>
+    <string name="bt_refresh">Actualiser</string>
+    <string name="bt_connect">Connecter</string>
+    <string name="bt_unknown_device">Appareil inconnu</string>
+    <string name="demo_device_name">Voiture démo</string>
+
+    <!-- Journal -->
+    <string name="log_sent">→</string>
+    <string name="log_received">←</string>
+    <string name="log_info">•</string>
+    <string name="log_error">!</string>
+</resources>

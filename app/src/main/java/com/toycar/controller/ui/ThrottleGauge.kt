@@ -1,0 +1,145 @@
+package com.toycar.controller.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.toycar.controller.R
+
+/**
+ * Speedometer-style gauge displaying the throttle percentage (power sent to the
+ * motors). There is no wheel sensor, so this is a command level, not a measured RPM.
+ * The arc colour follows the level: green → amber → red.
+ */
+@Composable
+fun ThrottleGauge(
+    percent: Int,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 170.dp,
+) {
+    val clamped = percent.coerceIn(0, 100)
+    val animatedFraction by animateFloatAsState(
+        targetValue = clamped / 100f,
+        label = "throttle",
+    )
+    val colors = MaterialTheme.colorScheme
+    val levelColor = when {
+        clamped < 34 -> Color(0xFF7BE495)
+        clamped < 67 -> Color(0xFFFFC857)
+        else -> Color(0xFFFF6B5E)
+    }
+    val progressColor by animateColorAsState(targetValue = levelColor, label = "levelColor")
+    val compact = size < 150.dp
+
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(size)) {
+            val strokeWidth = (size.toPx() * 0.09f).coerceAtLeast(9.dp.toPx())
+            val inset = strokeWidth / 2f + size.toPx() * 0.06f
+            val arcSize = Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+            val startAngle = 135f
+            val fullSweep = 270f
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
+
+            // Inner dial disc for depth.
+            drawCircle(
+                color = colors.surfaceContainer.copy(alpha = 0.55f),
+                radius = size.toPx() * 0.31f,
+                center = center,
+            )
+
+            // Background track.
+            drawArc(
+                color = colors.surfaceVariant,
+                startAngle = startAngle,
+                sweepAngle = fullSweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
+
+            // Tick marks every 25 % and minor ticks in between.
+            for (i in 0..8) {
+                val angle = startAngle + fullSweep * (i / 8f)
+                val rad = Math.toRadians(angle.toDouble())
+                val outerRadius = size.toPx() / 2f - 1.dp.toPx()
+                val isMajor = i % 2 == 0
+                val innerRadius = outerRadius - if (isMajor) 8.dp.toPx() else 4.dp.toPx()
+                drawLine(
+                    color = if (isMajor) colors.outline else colors.outlineVariant,
+                    start = Offset(
+                        center.x + Math.cos(rad).toFloat() * innerRadius,
+                        center.y + Math.sin(rad).toFloat() * innerRadius,
+                    ),
+                    end = Offset(
+                        center.x + Math.cos(rad).toFloat() * outerRadius,
+                        center.y + Math.sin(rad).toFloat() * outerRadius,
+                    ),
+                    strokeWidth = (if (isMajor) 2.dp else 1.dp).toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+
+            // Neon glow behind the progress arc.
+            if (animatedFraction > 0.001f) {
+                drawArc(
+                    color = progressColor.copy(alpha = if (active) 0.40f else 0.22f),
+                    startAngle = startAngle,
+                    sweepAngle = fullSweep * animatedFraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth * 1.6f, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = progressColor,
+                    startAngle = startAngle,
+                    sweepAngle = fullSweep * animatedFraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(R.string.percent_format, clamped),
+                style = if (compact) {
+                    MaterialTheme.typography.headlineLarge
+                } else {
+                    MaterialTheme.typography.displaySmall
+                },
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.onBackground,
+            )
+            Text(
+                text = stringResource(R.string.accelerator_caps),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                letterSpacing = 1.1.sp,
+            )
+        }
+    }
+}
