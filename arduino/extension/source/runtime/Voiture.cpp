@@ -1,8 +1,8 @@
-// Voiture.cpp - runtime Arduino de l'extension mBlock "Voiture" v2.1.0
+// Voiture.cpp - runtime Arduino de l'extension mBlock "Voiture" v2.1.2
 #include "Voiture.h"
 #include <SoftwareSerial.h>
 
-// Port serie logiciel pour le HC-06 (D10 = RX, D11 = TX). D0/D1 restent libres pour l'USB.
+// Port serie logiciel pour le HC-06 (D11 = RX, D10 = TX). D0/D1 restent libres pour l'USB.
 static SoftwareSerial bt(VOITURE_BT_RX, VOITURE_BT_TX);
 
 // Libelles des modes, indexes par _mode (0 = S, 1 = F, ..., 8 = BR).

@@ -59,7 +59,7 @@ int main() {
 
   mockFeed("F\n");
   _loop();
-  if (!(mockAnalog[5] == 150 && mockAnalog[6] == 150 && mockDigital[7] == HIGH && mockDigital[8] == LOW &&
+  if (!(mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 150 && mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW &&
         finitPar("STATE:F,25,0\n"))) {
     std::printf("ECHEC: motif genere — haut + telemetrie\n");
     echecs++;
@@ -70,8 +70,8 @@ int main() {
   mockAdvance(200);
   mockFeed("FL\n");
   _loop();
-  if (!(mockAnalog[5] == 100 && mockAnalog[6] == 150 && mockDigital[7] == HIGH && mockDigital[8] == LOW &&
-        mockDigital[4] == HIGH && mockDigital[12] == LOW && finitPar("STATE:FL,21,0\n"))) {
+  if (!(mockAnalog[VOITURE_PIN_ENA] == 100 && mockAnalog[VOITURE_PIN_ENB] == 150 && mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW &&
+        mockDigital[VOITURE_PIN_IN3] == HIGH && mockDigital[VOITURE_PIN_IN4] == LOW && finitPar("STATE:FL,21,0\n"))) {
     std::printf("ECHEC: motif genere — haut + gauche + telemetrie\n");
     echecs++;
   } else {
@@ -81,7 +81,7 @@ int main() {
   mockAdvance(200);
   mockFeed("S\n");
   _loop();
-  if (!(mockAnalog[5] == 0 && mockAnalog[6] == 0 && finitPar("STATE:S,0,0\n"))) {
+  if (!(mockAnalog[VOITURE_PIN_ENA] == 0 && mockAnalog[VOITURE_PIN_ENB] == 0 && finitPar("STATE:S,0,0\n"))) {
     std::printf("ECHEC: motif genere — relache\n");
     echecs++;
   } else {
@@ -90,7 +90,7 @@ int main() {
 
   mockFeed("LED:1\n");
   _loop();
-  if (!(mockDigital[13] == HIGH && voiture.phareAllume() && finitPar("STATE:S,0,1\n"))) {
+  if (!(mockDigital[VOITURE_PIN_PHARE] == HIGH && voiture.phareAllume() && finitPar("STATE:S,0,1\n"))) {
     std::printf("ECHEC: motif genere — phare\n");
     echecs++;
   } else {

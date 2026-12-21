@@ -1,11 +1,11 @@
-// Voiture.h - extension mBlock "Voiture" v2.1.0 (voiture du stage d'hiver)
+// Voiture.h - extension mBlock "Voiture" v2.1.2 (voiture du stage d'hiver)
 // Carte : Arduino Uno R3 + module L298N + module Bluetooth HC-06
 //
-// Cablage (inchange, voir documentation/Cablage_voiture_L298N.pdf) :
-//   ENA = D5  (PWM, puissance cote gauche)     IN1 = D7, IN2 = D8  (sens cote gauche)
-//   ENB = D6  (PWM, puissance cote droit)      IN3 = D4, IN4 = D12 (sens cote droit)
+// Cablage (identique a final/05_voiture_finale) :
+//   ENA = D6  (PWM, puissance cote gauche)     IN1 = D4, IN2 = D12 (sens cote gauche)
+//   ENB = D5  (PWM, puissance cote droit)      IN3 = D7, IN4 = D8  (sens cote droit)
 //   Phare : LED (+ resistance 220-330 ohms) entre D13 et GND (la LED integree D13 s'allume aussi)
-//   HC-06 : TXD -> D10 (RX du port logiciel), RXD -> D11 (TX du port logiciel), 9600 bauds
+//   HC-06 : TXD -> D11 (RX du port logiciel), RXD -> D10 (TX du port logiciel), 9600 bauds
 //
 // Protocole de l'application (texte, une ligne par message terminee par '\n', 9600 8N1) :
 //   F  avant        B  arriere       L  gauche (pivot)     R  droite (pivot)
@@ -34,16 +34,16 @@
 
 #include <Arduino.h>
 
-#define VOITURE_PIN_ENA 5
-#define VOITURE_PIN_ENB 6
-#define VOITURE_PIN_IN1 7
-#define VOITURE_PIN_IN2 8
-#define VOITURE_PIN_IN3 4
-#define VOITURE_PIN_IN4 12
+#define VOITURE_PIN_ENA 6
+#define VOITURE_PIN_ENB 5
+#define VOITURE_PIN_IN1 4
+#define VOITURE_PIN_IN2 12
+#define VOITURE_PIN_IN3 7
+#define VOITURE_PIN_IN4 8
 #define VOITURE_PIN_PHARE 13
 
-#define VOITURE_BT_RX 10
-#define VOITURE_BT_TX 11
+#define VOITURE_BT_RX 11
+#define VOITURE_BT_TX 10
 #define VOITURE_BT_BAUD 9600
 
 // Delai sans ligne valide (ms) avant l'arret de securite. Doit rester superieur

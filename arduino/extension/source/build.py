@@ -25,7 +25,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ID = 'voiture_stage'
-VERSION = '2.1.0'
+VERSION = '2.1.2'
 DIST = os.path.join(ROOT, 'dist')
 BUILD = os.path.join(ROOT, 'build', ID)
 

@@ -17,7 +17,7 @@
   exports.default = void 0;
 
   var EXT_ID = 'voiture_stage';
-  var EXT_VERSION = '2.1.0';
+  var EXT_VERSION = '2.1.2';
 
   // Sources C++ envoyees au middleware Arduino lors du televersement.
   // Placeholder remplace par build.py.
@@ -321,22 +321,22 @@ void loop() {
         blockIcon: null,
         menus: {},
         blocks: [
-          hatBlock('BLOCK_HAUT_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(0, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_HAUT_APPUYE),
-          hatBlock('BLOCK_BAS_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(1, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_BAS_APPUYE),
-          hatBlock('BLOCK_GAUCHE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(2, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_GAUCHE_APPUYE),
-          hatBlock('BLOCK_DROITE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(3, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_DROITE_APPUYE),
-          hatBlock('BLOCK_HAUT_GAUCHE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(4, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_HAUT_GAUCHE_APPUYE),
-          hatBlock('BLOCK_HAUT_DROITE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(5, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_HAUT_DROITE_APPUYE),
-          hatBlock('BLOCK_BAS_GAUCHE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(6, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_BAS_GAUCHE_APPUYE),
-          hatBlock('BLOCK_BAS_DROITE_APPUYE', 'voitureBoutonHandler',
-            'voiture.quandBouton(7, voitureBoutonHandler/*{$INDEX}*/);', f.BLOCK_BAS_DROITE_APPUYE),
+          hatBlock('BLOCK_HAUT_APPUYE', 'voitureHautHandler',
+            'voiture.quandBouton(0, voitureHautHandler/*{$INDEX}*/);', f.BLOCK_HAUT_APPUYE),
+          hatBlock('BLOCK_BAS_APPUYE', 'voitureBasHandler',
+            'voiture.quandBouton(1, voitureBasHandler/*{$INDEX}*/);', f.BLOCK_BAS_APPUYE),
+          hatBlock('BLOCK_GAUCHE_APPUYE', 'voitureGaucheHandler',
+            'voiture.quandBouton(2, voitureGaucheHandler/*{$INDEX}*/);', f.BLOCK_GAUCHE_APPUYE),
+          hatBlock('BLOCK_DROITE_APPUYE', 'voitureDroiteHandler',
+            'voiture.quandBouton(3, voitureDroiteHandler/*{$INDEX}*/);', f.BLOCK_DROITE_APPUYE),
+          hatBlock('BLOCK_HAUT_GAUCHE_APPUYE', 'voitureHautGaucheHandler',
+            'voiture.quandBouton(4, voitureHautGaucheHandler/*{$INDEX}*/);', f.BLOCK_HAUT_GAUCHE_APPUYE),
+          hatBlock('BLOCK_HAUT_DROITE_APPUYE', 'voitureHautDroiteHandler',
+            'voiture.quandBouton(5, voitureHautDroiteHandler/*{$INDEX}*/);', f.BLOCK_HAUT_DROITE_APPUYE),
+          hatBlock('BLOCK_BAS_GAUCHE_APPUYE', 'voitureBasGaucheHandler',
+            'voiture.quandBouton(6, voitureBasGaucheHandler/*{$INDEX}*/);', f.BLOCK_BAS_GAUCHE_APPUYE),
+          hatBlock('BLOCK_BAS_DROITE_APPUYE', 'voitureBasDroiteHandler',
+            'voiture.quandBouton(7, voitureBasDroiteHandler/*{$INDEX}*/);', f.BLOCK_BAS_DROITE_APPUYE),
           hatBlock('BLOCK_RELACHE', 'voitureRelacheHandler',
             'voiture.quandRelache(voitureRelacheHandler/*{$INDEX}*/);', f.BLOCK_RELACHE),
           hatBlock('BLOCK_PHARE_APPUYE', 'voiturePhareHandler',

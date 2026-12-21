@@ -77,6 +77,7 @@ var blocks = cat.blocks;
 check(blocks.length === EXPECTED.length, 'nombre de blocs (16)');
 var fr = info.translationMap.fr;
 var en = info.translationMap.en;
+var HANDLERS = ['voitureHautHandler','voitureBasHandler','voitureGaucheHandler','voitureDroiteHandler','voitureHautGaucheHandler','voitureHautDroiteHandler','voitureBasGaucheHandler','voitureBasDroiteHandler'];
 EXPECTED.forEach(function (e, i) {
   var b = blocks[i], op = e[0];
   check(b.opcode === op, 'opcode ' + op);
@@ -88,7 +89,8 @@ EXPECTED.forEach(function (e, i) {
   check(typeof fr[op] === 'string' && fr[op].length > 0, 'traduction fr ' + op);
   check(typeof en[op] === 'string' && en[op].length > 0, 'traduction en ' + op);
   if (e[2] !== null) {
-    check(b.codes.arduinoc.code === 'voiture.quandBouton(' + e[2] + ', voitureBoutonHandler/*{$INDEX}*/);', 'code bouton ' + op);
+    check(b.codes.arduinoc.code === 'voiture.quandBouton(' + e[2] + ', ' + HANDLERS[e[2]] + '/*{$INDEX}*/);', 'code bouton ' + op);
+    check(b.codes.arduinoc.sections.declare[1].indexOf('void ' + HANDLERS[e[2]] + '/*{$INDEX}*/()') === 0, 'handler unique ' + op);
   }
 });
 check(blocks[8].codes.arduinoc.code === 'voiture.quandRelache(voitureRelacheHandler/*{$INDEX}*/);', 'code relache');
@@ -116,7 +118,7 @@ EXPECTED.slice(0, 10).forEach(function (e, i) {
   check(Array.isArray(sections.include) && sections.include[0] === '"src/Voiture.h"', 'include hat ' + op);
   check(b.codes.arduinoc.code.indexOf('/*{$INDEX}*/') >= 0, 'code $INDEX ' + op);
 });
-check(blocks[4].codes.arduinoc.sections.declare[1].indexOf('void voitureBoutonHandler/*{$INDEX}*/()') === 0, 'handler bouton');
+check(blocks[4].codes.arduinoc.sections.declare[1].indexOf('void voitureHautGaucheHandler/*{$INDEX}*/()') === 0, 'handler bouton');
 check(blocks[8].codes.arduinoc.sections.declare[1].indexOf('void voitureRelacheHandler/*{$INDEX}*/()') === 0, 'handler relache');
 check(blocks[9].codes.arduinoc.sections.declare[1].indexOf('void voiturePhareHandler/*{$INDEX}*/()') === 0, 'handler phare');
 

@@ -57,10 +57,10 @@ int main() {
   voiture.begin();
 
   // 1) Etat initial
-  VERIFIER(mockPinMode[5] == OUTPUT && mockPinMode[6] == OUTPUT, "ENA/ENB en sortie");
-  VERIFIER(mockPinMode[7] == OUTPUT && mockPinMode[8] == OUTPUT && mockPinMode[4] == OUTPUT && mockPinMode[12] == OUTPUT, "IN1-IN4 en sortie");
-  VERIFIER(mockPinMode[13] == OUTPUT && mockDigital[13] == LOW, "phare D13 en sortie, eteint au demarrage");
-  VERIFIER(mockAnalog[5] == 0 && mockAnalog[6] == 0, "moteurs arretes au demarrage");
+  VERIFIER(mockPinMode[VOITURE_PIN_ENA] == OUTPUT && mockPinMode[VOITURE_PIN_ENB] == OUTPUT, "ENA/ENB en sortie");
+  VERIFIER(mockPinMode[VOITURE_PIN_IN1] == OUTPUT && mockPinMode[VOITURE_PIN_IN2] == OUTPUT && mockPinMode[VOITURE_PIN_IN3] == OUTPUT && mockPinMode[VOITURE_PIN_IN4] == OUTPUT, "IN1-IN4 en sortie");
+  VERIFIER(mockPinMode[VOITURE_PIN_PHARE] == OUTPUT && mockDigital[VOITURE_PIN_PHARE] == LOW, "phare D13 en sortie, eteint au demarrage");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 0 && mockAnalog[VOITURE_PIN_ENB] == 0, "moteurs arretes au demarrage");
   VERIFIER(voiture.vitesseEstimeeCmS() == 0, "vitesse estimee nulle au demarrage");
   VERIFIER(mockBtTx.empty(), "aucune telemetrie tant que rien ne bouge");
 
@@ -81,8 +81,8 @@ int main() {
   mockFeed("F\n");
   voiture.loop();
   VERIFIER(appels[0] == 1, "F declenche le handler haut");
-  VERIFIER(mockDigital[7] == HIGH && mockDigital[8] == LOW && mockAnalog[5] == 150, "F : cote gauche en avant a 150");
-  VERIFIER(mockDigital[4] == HIGH && mockDigital[12] == LOW && mockAnalog[6] == 150, "F : cote droit en avant a 150");
+  VERIFIER(mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW && mockAnalog[VOITURE_PIN_ENA] == 150, "F : cote gauche en avant a 150");
+  VERIFIER(mockDigital[VOITURE_PIN_IN3] == HIGH && mockDigital[VOITURE_PIN_IN4] == LOW && mockAnalog[VOITURE_PIN_ENB] == 150, "F : cote droit en avant a 150");
   VERIFIER(voiture.vitesseEstimeeCmS() == 25, "F : vitesse estimee = 25 cm/s");
   VERIFIER(mockBtTx == "STATE:F,25,0\n", "F : telemetrie STATE:F,25,0");
 
@@ -97,13 +97,13 @@ int main() {
   mockAdvance(200);  // t = 500 ms
   voiture.loop();
   VERIFIER(nbLignes(mockBtTx) == 2 && txSeTerminePar("STATE:F,25,0\n"), "telemetrie periodique toutes les 500 ms en mouvement");
-  VERIFIER(mockAnalog[5] == 150 && mockAnalog[6] == 150, "toujours en mouvement apres heartbeat");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 150, "toujours en mouvement apres heartbeat");
 
   // 6) Chien de garde : plus rien depuis 501 ms (derniere commande a t=300, on est a t=801)
   mockAdvance(301);
   voiture.loop();
-  VERIFIER(mockAnalog[5] == 0 && mockAnalog[6] == 0, "timeout : moteurs arretes");
-  VERIFIER(mockDigital[7] == LOW && mockDigital[8] == LOW && mockDigital[4] == LOW && mockDigital[12] == LOW, "timeout : broches de sens a LOW");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 0 && mockAnalog[VOITURE_PIN_ENB] == 0, "timeout : moteurs arretes");
+  VERIFIER(mockDigital[VOITURE_PIN_IN1] == LOW && mockDigital[VOITURE_PIN_IN2] == LOW && mockDigital[VOITURE_PIN_IN3] == LOW && mockDigital[VOITURE_PIN_IN4] == LOW, "timeout : broches de sens a LOW");
   VERIFIER(appelsRelache == 1 && appelsRelache2 == 1, "timeout : handlers relache appeles");
   VERIFIER(txSeTerminePar("STATE:S,0,0\n"), "timeout : telemetrie STATE:S,0,0");
   int lignesApresStop = nbLignes(mockBtTx);
@@ -118,14 +118,14 @@ int main() {
   mockFeed("l\n");  // minuscule acceptee -> gauche (pivot), code protocole L
   voiture.loop();
   VERIFIER(appels[2] == 1, "l minuscule declenche le handler gauche");
-  VERIFIER(mockDigital[7] == LOW && mockDigital[8] == HIGH && mockAnalog[5] == 150, "L : cote gauche en arriere a 150");
-  VERIFIER(mockDigital[4] == HIGH && mockDigital[12] == LOW && mockAnalog[6] == 150, "L : cote droit en avant a 150");
+  VERIFIER(mockDigital[VOITURE_PIN_IN1] == LOW && mockDigital[VOITURE_PIN_IN2] == HIGH && mockAnalog[VOITURE_PIN_ENA] == 150, "L : cote gauche en arriere a 150");
+  VERIFIER(mockDigital[VOITURE_PIN_IN3] == HIGH && mockDigital[VOITURE_PIN_IN4] == LOW && mockAnalog[VOITURE_PIN_ENB] == 150, "L : cote droit en avant a 150");
   VERIFIER(txSeTerminePar("STATE:L,25,0\n"), "L : telemetrie STATE:L,25,0");
   int l1 = nbLignes(mockBtTx);
   mockAdvance(400);
   mockFeed("SPD:128\n");  // doit etre ignore, mais compter comme ligne valide (heartbeat)
   voiture.loop();
-  VERIFIER(appels[2] == 1 && appelsRelache == 1 && mockAnalog[5] == 150 && mockAnalog[6] == 150,
+  VERIFIER(appels[2] == 1 && appelsRelache == 1 && mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 150,
           "SPD:128 ignore : pas de stop, pas de relache, moteurs inchanges");
   VERIFIER(nbLignes(mockBtTx) == l1, "SPD:128 ignore : pas de telemetrie immediate");
   mockAdvance(300);  // t = 700 depuis derniere telemetrie -> envoi periodique
@@ -135,62 +135,62 @@ int main() {
   mockAdvance(300);  // 600 ms depuis SPD -> on envoie PING avant le loop pour eviter le timeout
   mockFeed("PING\n");
   voiture.loop();
-  VERIFIER(mockAnalog[5] == 150 && appelsRelache == 1, "PING : la voiture continue d'avancer");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 150 && appelsRelache == 1, "PING : la voiture continue d'avancer");
   mockAdvance(400);
   voiture.loop();
-  VERIFIER(mockAnalog[5] == 150 && appelsRelache == 1, "400 ms apres PING : toujours en mouvement");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 150 && appelsRelache == 1, "400 ms apres PING : toujours en mouvement");
   mockAdvance(101);
   voiture.loop();
-  VERIFIER(mockAnalog[5] == 0 && appelsRelache == 2, "501 ms apres PING : arret de securite");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 0 && appelsRelache == 2, "501 ms apres PING : arret de securite");
 
   // 8) Phare + diagonales : FL, FR, BL, BR (vitesses estimees)
   mockFeed("LED:1\n");  // bouton phare de l'app -> chapeau phare -> inverserPhare -> LED D13 allumee
   voiture.loop();
-  VERIFIER(appelsPhare == 1 && mockDigital[13] == HIGH && voiture.phareAllume(), "LED:1 : chapeau phare declenche, LED D13 allumee");
+  VERIFIER(appelsPhare == 1 && mockDigital[VOITURE_PIN_PHARE] == HIGH && voiture.phareAllume(), "LED:1 : chapeau phare declenche, LED D13 allumee");
   VERIFIER(txSeTerminePar("STATE:S,0,1\n"), "LED:1 : telemetrie STATE:S,0,1");
   mockFeed("LED:1\n");  // meme etat : pas un nouvel appui
   voiture.loop();
-  VERIFIER(appelsPhare == 1 && mockDigital[13] == HIGH, "LED:1 repete : pas de nouvel appui, LED inchangee");
+  VERIFIER(appelsPhare == 1 && mockDigital[VOITURE_PIN_PHARE] == HIGH, "LED:1 repete : pas de nouvel appui, LED inchangee");
   mockFeed("FL\n");
   voiture.loop();
   VERIFIER(appels[4] == 1, "FL declenche le handler haut+gauche");
-  VERIFIER(mockAnalog[5] == 100 && mockAnalog[6] == 150 && mockDigital[7] == HIGH && mockDigital[8] == LOW && mockDigital[4] == HIGH && mockDigital[12] == LOW,
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 100 && mockAnalog[VOITURE_PIN_ENB] == 150 && mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW && mockDigital[VOITURE_PIN_IN3] == HIGH && mockDigital[VOITURE_PIN_IN4] == LOW,
           "FL : gauche 100, droit 150, les 2 en avant");
   VERIFIER(txSeTerminePar("STATE:FL,21,1\n"), "FL : telemetrie STATE:FL,21,1");
   mockFeed("FR\n");
   voiture.loop();
-  VERIFIER(appels[5] == 1 && mockAnalog[5] == 150 && mockAnalog[6] == 100, "FR : gauche 150, droit 100");
+  VERIFIER(appels[5] == 1 && mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 100, "FR : gauche 150, droit 100");
   VERIFIER(txSeTerminePar("STATE:FR,21,1\n"), "FR : telemetrie STATE:FR,21,1");
   mockFeed("BL\n");
   voiture.loop();
-  VERIFIER(appels[6] == 1 && mockAnalog[5] == 80 && mockAnalog[6] == 200, "BL : gauche 80, droit 200 en arriere");
-  VERIFIER(mockDigital[7] == LOW && mockDigital[8] == HIGH && mockDigital[4] == LOW && mockDigital[12] == HIGH, "BL : les 2 cotes en arriere");
+  VERIFIER(appels[6] == 1 && mockAnalog[VOITURE_PIN_ENA] == 80 && mockAnalog[VOITURE_PIN_ENB] == 200, "BL : gauche 80, droit 200 en arriere");
+  VERIFIER(mockDigital[VOITURE_PIN_IN1] == LOW && mockDigital[VOITURE_PIN_IN2] == HIGH && mockDigital[VOITURE_PIN_IN3] == LOW && mockDigital[VOITURE_PIN_IN4] == HIGH, "BL : les 2 cotes en arriere");
   VERIFIER(txSeTerminePar("STATE:BL,24,1\n"), "BL : telemetrie STATE:BL,24,1");
   mockFeed("BR\n");
   voiture.loop();
-  VERIFIER(appels[7] == 1 && mockAnalog[5] == 200 && mockAnalog[6] == 80, "BR : gauche 200, droit 80 en arriere");
+  VERIFIER(appels[7] == 1 && mockAnalog[VOITURE_PIN_ENA] == 200 && mockAnalog[VOITURE_PIN_ENB] == 80, "BR : gauche 200, droit 80 en arriere");
   VERIFIER(txSeTerminePar("STATE:BR,24,1\n"), "BR : telemetrie STATE:BR,24,1");
   mockFeed("S\n");
   voiture.loop();
-  VERIFIER(appelsRelache == 3 && mockAnalog[5] == 0 && mockAnalog[6] == 0, "S : arret + handler relache");
+  VERIFIER(appelsRelache == 3 && mockAnalog[VOITURE_PIN_ENA] == 0 && mockAnalog[VOITURE_PIN_ENB] == 0, "S : arret + handler relache");
   VERIFIER(txSeTerminePar("STATE:S,0,1\n"), "S : telemetrie STATE:S,0,1 (phare toujours allume)");
   mockFeed("LED:0\n");
   voiture.loop();
-  VERIFIER(appelsPhare == 2 && mockDigital[13] == LOW, "LED:0 : chapeau phare declenche, LED D13 eteinte");
+  VERIFIER(appelsPhare == 2 && mockDigital[VOITURE_PIN_PHARE] == LOW, "LED:0 : chapeau phare declenche, LED D13 eteinte");
   VERIFIER(txSeTerminePar("STATE:S,0,0\n"), "LED:0 : telemetrie STATE:S,0,0");
   mockFeed("LED:0\n");
   voiture.loop();
-  VERIFIER(appelsPhare == 2 && mockDigital[13] == LOW, "LED:0 repete : pas de nouvel appui");
+  VERIFIER(appelsPhare == 2 && mockDigital[VOITURE_PIN_PHARE] == LOW, "LED:0 repete : pas de nouvel appui");
 
   // 9) B, R et CRLF
   mockFeed("B\r\n");
   voiture.loop();
-  VERIFIER(appels[1] == 1 && mockAnalog[5] == 150 && mockAnalog[6] == 150 && mockDigital[7] == LOW && mockDigital[8] == HIGH && mockDigital[4] == LOW && mockDigital[12] == HIGH,
+  VERIFIER(appels[1] == 1 && mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 150 && mockDigital[VOITURE_PIN_IN1] == LOW && mockDigital[VOITURE_PIN_IN2] == HIGH && mockDigital[VOITURE_PIN_IN3] == LOW && mockDigital[VOITURE_PIN_IN4] == HIGH,
           "B avec CRLF : les 2 cotes en arriere");
   VERIFIER(txSeTerminePar("STATE:B,25,0\n"), "B : telemetrie STATE:B,25,0");
   mockFeed("R\n");
   voiture.loop();
-  VERIFIER(appels[3] == 1 && mockAnalog[5] == 150 && mockAnalog[6] == 150 && mockDigital[7] == HIGH && mockDigital[8] == LOW && mockDigital[4] == LOW && mockDigital[12] == HIGH,
+  VERIFIER(appels[3] == 1 && mockAnalog[VOITURE_PIN_ENA] == 150 && mockAnalog[VOITURE_PIN_ENB] == 150 && mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW && mockDigital[VOITURE_PIN_IN3] == LOW && mockDigital[VOITURE_PIN_IN4] == HIGH,
           "R : gauche avant, droit arriere");
   VERIFIER(txSeTerminePar("STATE:R,25,0\n"), "R : telemetrie STATE:R,25,0");
   mockFeed("S\n");
@@ -199,26 +199,26 @@ int main() {
   // 10) Limites de puissance et vitesse estimee max
   voiture.moteurGauche(300);
   voiture.moteurDroit(-400);
-  VERIFIER(mockAnalog[5] == 255 && mockDigital[7] == HIGH && mockDigital[8] == LOW, "puissance > 255 limitee a 255");
-  VERIFIER(mockAnalog[6] == 255 && mockDigital[4] == LOW && mockDigital[12] == HIGH, "puissance < -255 limitee a -255 (arriere)");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 255 && mockDigital[VOITURE_PIN_IN1] == HIGH && mockDigital[VOITURE_PIN_IN2] == LOW, "puissance > 255 limitee a 255");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENB] == 255 && mockDigital[VOITURE_PIN_IN3] == LOW && mockDigital[VOITURE_PIN_IN4] == HIGH, "puissance < -255 limitee a -255 (arriere)");
   VERIFIER(voiture.vitesseEstimeeCmS() == 43, "vitesse estimee max = 43 cm/s (0,43 m/s)");
   voiture.moteurGauche(0);
-  VERIFIER(mockAnalog[5] == 0 && voiture.vitesseEstimeeCmS() == 22, "puissance gauche 0 : vitesse estimee = 22 cm/s (cote droit seul a 255)");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 0 && voiture.vitesseEstimeeCmS() == 22, "puissance gauche 0 : vitesse estimee = 22 cm/s (cote droit seul a 255)");
   voiture.arreter();
-  VERIFIER(mockAnalog[5] == 0 && mockAnalog[6] == 0 && voiture.vitesseEstimeeCmS() == 0, "arreter() : moteurs et vitesse estimee a 0");
+  VERIFIER(mockAnalog[VOITURE_PIN_ENA] == 0 && mockAnalog[VOITURE_PIN_ENB] == 0 && voiture.vitesseEstimeeCmS() == 0, "arreter() : moteurs et vitesse estimee a 0");
 
   // 10 bis) Blocs phare : allumer, eteindre, inverser
   voiture.allumerPhare();
-  VERIFIER(mockDigital[13] == HIGH && voiture.phareAllume(), "allumer le phare : D13 HIGH");
+  VERIFIER(mockDigital[VOITURE_PIN_PHARE] == HIGH && voiture.phareAllume(), "allumer le phare : D13 HIGH");
   VERIFIER(txSeTerminePar("STATE:S,0,1\n"), "allumer le phare : telemetrie STATE:S,0,1");
   voiture.eteindrePhare();
-  VERIFIER(mockDigital[13] == LOW && !voiture.phareAllume(), "eteindre le phare : D13 LOW");
+  VERIFIER(mockDigital[VOITURE_PIN_PHARE] == LOW && !voiture.phareAllume(), "eteindre le phare : D13 LOW");
   VERIFIER(txSeTerminePar("STATE:S,0,0\n"), "eteindre le phare : telemetrie STATE:S,0,0");
   voiture.inverserPhare();
-  VERIFIER(mockDigital[13] == HIGH && voiture.phareAllume(), "inverser le phare : allume");
+  VERIFIER(mockDigital[VOITURE_PIN_PHARE] == HIGH && voiture.phareAllume(), "inverser le phare : allume");
   VERIFIER(txSeTerminePar("STATE:S,0,1\n"), "inverser le phare : telemetrie STATE:S,0,1");
   voiture.inverserPhare();
-  VERIFIER(mockDigital[13] == LOW && !voiture.phareAllume(), "inverser le phare : eteint");
+  VERIFIER(mockDigital[VOITURE_PIN_PHARE] == LOW && !voiture.phareAllume(), "inverser le phare : eteint");
   VERIFIER(txSeTerminePar("STATE:S,0,0\n"), "inverser le phare : telemetrie STATE:S,0,0");
 
   // 11) Plusieurs lignes d'un coup, lignes inconnues, ligne trop longue
@@ -241,7 +241,7 @@ int main() {
   voiture.quandBouton(4, hImbrique);
   mockFeed("FL\n");
   voiture.loop();
-  VERIFIER(imbriqueTeste && mockAnalog[5] == 100 && mockAnalog[6] == 150, "appel imbrique de loop() sans blocage ni recursion");
+  VERIFIER(imbriqueTeste && mockAnalog[VOITURE_PIN_ENA] == 100 && mockAnalog[VOITURE_PIN_ENB] == 150, "appel imbrique de loop() sans blocage ni recursion");
   VERIFIER(totalAppels == avantImbrique + 2, "les 2 handlers enregistres pour FL sont appeles");
   mockFeed("S\n");
   voiture.loop();
@@ -249,7 +249,7 @@ int main() {
   // 13) begin() idempotent
   voiture.moteurGauche(120);
   voiture.begin();
-  VERIFIER(mockPinMode[5] == OUTPUT && mockAnalog[5] == 120, "begin() rappele : idempotent, etat des moteurs inchange");
+  VERIFIER(mockPinMode[VOITURE_PIN_ENA] == OUTPUT && mockAnalog[VOITURE_PIN_ENA] == 120, "begin() rappele : idempotent, etat des moteurs inchange");
   voiture.arreter();
 
   // 14) Sans bloc phare code par les jeunes : la LED physique ne s'allume pas
@@ -258,7 +258,7 @@ int main() {
   int lignesAvant = nbLignes(mockBtTx);
   mockFeed("LED:1\n");
   voitureSansPhare.loop();
-  VERIFIER(mockDigital[13] == LOW && !voitureSansPhare.phareAllume(), "sans chapeau phare : LED D13 reste eteinte");
+  VERIFIER(mockDigital[VOITURE_PIN_PHARE] == LOW && !voitureSansPhare.phareAllume(), "sans chapeau phare : LED D13 reste eteinte");
   VERIFIER(nbLignes(mockBtTx) == lignesAvant, "sans chapeau phare : pas de telemetrie declenchee");
 
   std::printf("\n%s (%d echec(s))\n", echecs == 0 ? "TOUS LES TESTS PASSENT" : "DES TESTS ONT ECHOUE", echecs);
