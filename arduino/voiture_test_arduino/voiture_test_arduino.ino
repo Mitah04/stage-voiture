@@ -6,7 +6,7 @@
  * SANS passer par mBlock.
  *
  * C'est l'équivalent (dans un seul fichier) de ce que mBlock génère avec
- * l'extension mBlock « Voiture » v2.1.0 quand les jeunes programment :
+ * l'extension mBlock « Voiture » v2.1.2 quand les jeunes programment :
  *   - les 8 directions du joystick (4 cardinales + 4 diagonales)
  *   - le relâchement (arrêt)
  *   - le bouton phare (bascule de la LED)
@@ -15,14 +15,14 @@
  * croquis, puis refaire le même programme avec les blocs dans mBlock.
  *
  * CÂBLAGE ATTENDU (Arduino Uno R3 + L298N + HC-06 + LED phare) :
- *   ENA = D5  (PWM puissance côté gauche)   IN1 = D7, IN2 = D8  (sens gauche)
- *   ENB = D6  (PWM puissance côté droit)    IN3 = D4, IN4 = D12 (sens droit)
+ *   ENA = D6  (PWM puissance côté gauche)   IN1 = D4, IN2 = D12 (sens gauche)
+ *   ENB = D5  (PWM puissance côté droit)    IN3 = D7, IN4 = D8  (sens droit)
  *   Phare : D13 -> résistance 220-330 ohms -> anode LED ; cathode -> GND
  *           (la LED intégrée « L » de la carte s'allume aussi)
- *   HC-06 : TXD -> D10, RXD -> D11 (pont diviseur 1 k/2 k conseillé),
+ *   HC-06 : TXD -> D11, RXD -> D10 (pont diviseur 1 k/2 k conseillé),
  *           VCC -> 5 V, GND -> GND ; 9600 bauds, PIN 1234 par défaut
- *   Batterie 6 x AA : + (après interrupteur) -> VS du L298N ET VIN de l'Arduino
- *                     - -> GND du L298N ET GND de l'Arduino
+ *   Piles 6 x AA : + (après interrupteur) -> VS du L298N ; - -> GND du L298N
+ *   5V du L298N -> 5V de l'Arduino (rien sur VIN) ; GND du L298N -> GND Arduino
  *   Cavaliers ENA et ENB RETIRÉS. Masse commune obligatoire.
  *
  * PROTOCOLE (texte, lignes terminées par \n, 9600 bauds 8N1) :
@@ -46,16 +46,16 @@
 // Partie 1 — Runtime « Voiture » (identique à runtime/Voiture.h + .cpp)
 // ===========================================================================
 
-#define VOITURE_PIN_ENA 5
-#define VOITURE_PIN_ENB 6
-#define VOITURE_PIN_IN1 7
-#define VOITURE_PIN_IN2 8
-#define VOITURE_PIN_IN3 4
-#define VOITURE_PIN_IN4 12
+#define VOITURE_PIN_ENA 6
+#define VOITURE_PIN_ENB 5
+#define VOITURE_PIN_IN1 4
+#define VOITURE_PIN_IN2 12
+#define VOITURE_PIN_IN3 7
+#define VOITURE_PIN_IN4 8
 #define VOITURE_PIN_PHARE 13
 
-#define VOITURE_BT_RX 10
-#define VOITURE_BT_TX 11
+#define VOITURE_BT_RX 11
+#define VOITURE_BT_TX 10
 #define VOITURE_BT_BAUD 9600
 
 #define VOITURE_TIMEOUT_MS 500UL
@@ -67,7 +67,7 @@
 #define VOITURE_MAX_PHARE 4
 #define VOITURE_LIGNE_MAX 24
 
-// Port série logiciel pour le HC-06 (D10 = RX, D11 = TX).
+// Port série logiciel pour le HC-06 (D11 = RX, D10 = TX).
 // D0/D1 restent libres pour l'USB (téléversement Arduino IDE).
 static SoftwareSerial bt(VOITURE_BT_RX, VOITURE_BT_TX);
 

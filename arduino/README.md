@@ -8,28 +8,34 @@ Android de ce dépôt (`Toy Car Controller` v0.2.0).
 | Fichier / dossier | Rôle |
 |---|---|
 | `voiture_test_arduino/voiture_test_arduino.ino` | Croquis Arduino **prêt à téléverser** (Arduino IDE) pour tester la télécommande sans mBlock. Équivalent du code généré par l'extension mBlock pour un programme « 8 directions + relâchement + phare ». |
-| `extension/voiture_stage.mext` | Extension **mBlock 5 « Voiture » v2.1.0** (installation par glisser-déposer dans mBlock 5 PC Windows/macOS). |
+| `extension/voiture_stage.mext` | Extension **mBlock 5 « Voiture » v2.1.2** (installation par glisser-déposer dans mBlock 5 PC Windows/macOS). |
 | `extension/source/` | Sources de l'extension (runtime C++, bundle JS, icônes, `build.py`, tests). |
 | `Cablage_voiture_L298N.pdf` | Fiche de câblage de la voiture (matériel, L298N, alimentation 6 × AA, HC-06, phare D13, check-list). |
 
 L'application Android, son mode d'emploi et ses tests sont à la racine du dépôt
 (`README.md`, `app/`).
 
-## Câblage (inchangé, contrat avec l'application)
+## Câblage (référence : croquis `05_voiture_finale` du stage)
 
 | Fonction | Broche Arduino Uno |
 |---|---|
-| HC-06 TXD → RX Arduino (SoftwareSerial RX) | D10 |
-| Arduino TX → HC-06 RXD (SoftwareSerial TX) | D11, via pont diviseur 1 kΩ / 2 kΩ |
-| ENA (PWM moteurs, côté gauche) | D5 |
-| ENB (PWM moteurs, côté droit) | D6 |
-| IN1 / IN2 (sens côté gauche) | D7 / D8 |
-| IN3 / IN4 (sens côté droit) | D4 / D12 |
+| HC-06 TXD → RX Arduino (SoftwareSerial RX) | D11 |
+| Arduino TX → HC-06 RXD (SoftwareSerial TX) | D10, via pont diviseur 1 kΩ / 2 kΩ |
+| ENA (PWM moteurs, côté gauche) | D6 |
+| ENB (PWM moteurs, côté droit) | D5 |
+| IN1 / IN2 (sens côté gauche) | D4 / D12 |
+| IN3 / IN4 (sens côté droit) | D7 / D8 |
 | Phare : D13 → résistance 220–330 Ω → anode LED, cathode → GND | D13 (la LED intégrée « L » s'allume aussi) |
-| Batterie 6 × AA : + après interrupteur → VS du L298N **et** VIN de l'Arduino ; − → GND des deux | — |
+| Piles 6 × AA : + après interrupteur → VS du L298N ; − → GND du L298N | — |
+| 5V du L298N → 5V de l'Arduino (rien sur VIN) ; GND du L298N → GND de l'Arduino | — |
+| HC-06 : VCC → 5V de l'Arduino, GND → GND | — |
 
 Cavaliers **ENA et ENB retirés** ; masse commune obligatoire ; HC-06 à 9600 bauds
-(PIN 1234 par défaut). Détails et checklist : `Cablage_voiture_L298N.pdf`.
+(PIN 1234 par défaut).
+
+> **Attention :** `Cablage_voiture_L298N.pdf` décrit encore l'ancien câblage (ENA D5,
+> ENB D6, HC-06 sur D10/D11, piles sur VIN). Le tableau ci-dessus fait foi : c'est celui
+> du croquis de test et de l'extension mBlock v2.1.2.
 
 ## Protocole (texte, lignes terminées par `\n`, 9600 bauds 8N1)
 
@@ -69,7 +75,7 @@ Valeurs pré-remplies dans le croquis (modifiables dans les fonctions
 Le croquis a été compilé avec succès pour `arduino:avr:uno` (Arduino AVR core 1.8.8) :
 5 060 octets de flash (15 %), 295 octets de RAM statique (14 %).
 
-## Utiliser l'extension mBlock « Voiture » v2.1.0 (blocs programmés par les jeunes)
+## Utiliser l'extension mBlock « Voiture » v2.1.2 (blocs programmés par les jeunes)
 
 > **mBlock 5 PC (Windows ou macOS) est nécessaire** pour installer l'extension locale
 > `.mext` par glisser-déposer. La version web (ide.mblock.cc) ne permet pas d'installer une

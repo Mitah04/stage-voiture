@@ -5,7 +5,7 @@ Application Android (Kotlin + Jetpack Compose) pour piloter une voiture Arduino 
 
 > **Phase actuelle :** l'interface de contrôle complète, le transport Bluetooth réel
 > (`BluetoothCarLink`) et le mode démo (`MockCarLink`). Le firmware Arduino de la voiture est
-> fourni par l'extension mBlock **« Voiture » v2.1.0** (côté voiture, avec les blocs que les
+> fourni par l'extension mBlock **« Voiture » v2.1.2** (côté voiture, avec les blocs que les
 > jeunes programment).
 >
 > **Partie voiture (Arduino)** : dossier [`arduino/`](arduino/README.md) — croquis Arduino de
@@ -93,17 +93,17 @@ qui évite les permissions de localisation.
 
 | Fonction | Broche Uno |
 |---|---|
-| HC-06 TXD → RX Arduino (SoftwareSerial RX) | D10 |
-| Arduino TX → HC-06 RXD (SoftwareSerial TX) | D11, via pont diviseur 1 kΩ / 2 kΩ |
-| ENA (PWM moteurs, côté gauche) | D5 |
-| ENB (PWM moteurs, côté droit) | D6 |
-| IN1 / IN2 (sens côté gauche) | D7 / D8 |
-| IN3 / IN4 (sens côté droit) | D4 / D12 |
+| HC-06 TXD → RX Arduino (SoftwareSerial RX) | D11 |
+| Arduino TX → HC-06 RXD (SoftwareSerial TX) | D10, via pont diviseur 1 kΩ / 2 kΩ |
+| ENA (PWM moteurs, côté gauche) | D6 |
+| ENB (PWM moteurs, côté droit) | D5 |
+| IN1 / IN2 (sens côté gauche) | D4 / D12 |
+| IN3 / IN4 (sens côté droit) | D7 / D8 |
 | Phare : LED + résistance 220–330 Ω vers GND | D13 (la LED intégrée de la carte s'allume aussi) |
 | GND | GND commun (Arduino, L298N, batterie, HC-06) |
 
 Le firmware Arduino qui implémente ce protocole est fourni par l'extension mBlock
-**« Voiture » v2.1.0** côté voiture (elle génère et téléverse le croquis Arduino). Elle
+**« Voiture » v2.1.2** côté voiture (elle génère et téléverse le croquis Arduino). Elle
 fournit aux jeunes les blocs des 8 directions, du moteur gauche/droit, du phare et du
 relâchement.
 
@@ -202,4 +202,4 @@ export ANDROID_HOME=$HOME/Android/Sdk
   programme mBlock de la voiture.
 - **Une seule voiture / un seul téléphone à la fois** (Bluetooth Classique).
 - **Firmware Arduino** : hors de ce dépôt, fourni par l'extension mBlock « Voiture »
-  v2.1.0 côté voiture.
+  v2.1.2 côté voiture.
