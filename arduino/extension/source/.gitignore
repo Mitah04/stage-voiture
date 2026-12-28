@@ -1,0 +1,8 @@
+# Dossiers de travail et sorties locales des scripts de construction
+build/
+dist/
+build_builder/
+__pycache__/
+*.pyc
+# Le paquet Extension Builder versionne est ../voiture_stage_builder.mext
+voiture_stage_builder.mext

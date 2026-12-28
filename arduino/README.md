@@ -9,7 +9,8 @@ Android de ce dépôt (`Toy Car Controller` v0.2.0).
 |---|---|
 | `voiture_test_arduino/voiture_test_arduino.ino` | Croquis Arduino **prêt à téléverser** (Arduino IDE) pour tester la télécommande sans mBlock. Équivalent du code généré par l'extension mBlock pour un programme « 8 directions + relâchement + phare ». |
 | `extension/voiture_stage.mext` | Extension **mBlock 5 « Voiture » v2.1.2** (installation par glisser-déposer dans mBlock 5 PC Windows/macOS). |
-| `extension/source/` | Sources de l'extension (runtime C++, bundle JS, icônes, `build.py`, tests). |
+| `extension/voiture_stage_builder.mext` | Paquet projet **importable dans mBlock Extension Builder** (`https://ext.mblock.cc`, bouton « Importer des données ») pour mBlock Web / publication. Généré par `source/build_builder.py`. |
+| `extension/source/` | Sources de l'extension (runtime C++, bundle JS, icônes, `build.py`, `build_builder.py`, tests). |
 | `Cablage_voiture_L298N.pdf` | Fiche de câblage de la voiture (matériel, L298N, alimentation 6 × AA, HC-06, phare D13, check-list). |
 
 L'application Android, son mode d'emploi et ses tests sont à la racine du dépôt
@@ -109,6 +110,21 @@ bash tests/run_tests.sh             # tests C++ du runtime (mocks) + motif de co
 
 Le `.mext` généré se trouve alors dans `dist/voiture_stage.mext` ; le glisser dans mBlock 5 PC
 (le dossier `build/voiture_stage/` est le contenu du `.mext` décompressé).
+
+### Importer / publier dans Extension Builder (mBlock Web, Linux)
+
+`voiture_stage.mext` est un paquet « client » (manifest + code compilé) : Extension Builder
+le refuse (« data import is not supported in this package »). Pour mBlock Web ou pour
+publier l'extension, il faut le paquet projet `voiture_stage_builder.mext` (qui contient
+`data.bak/` et `src/`) à importer via **Importer des données** dans `https://ext.mblock.cc` :
+
+```bash
+cd arduino/extension/source
+python3 build_builder.py   # régénère ../voiture_stage_builder.mext
+```
+
+Le fichier versionné est `extension/voiture_stage_builder.mext` ; le dossier de travail
+`source/build_builder/` est ignoré par git.
 
 ## Sources
 
